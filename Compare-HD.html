@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UNANSWERED · HD lighting study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1012;color:#efe9ce;font:15px monospace}main{margin:4vh auto;width:min(94vw,132vh,1600px)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}h1{font:42px Impact,sans-serif;letter-spacing:2px;margin:0}figure{position:relative;margin:20px 0;--x:50%;overflow:hidden}img{width:100%;display:block}#hd{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x))}figure:after{content:'';position:absolute;top:0;bottom:0;left:var(--x);width:2px;background:#ffe5bd;pointer-events:none}b{position:absolute;top:11%;left:3%;background:#000d;padding:8px 14px}b+b{left:auto;right:3%}input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}figure:focus-within{outline:2px solid #ee9e67}a{padding:14px 20px;background:#efdfbd;text-decoration:none;color:#142423;font-weight:bold}a:last-child{background:#ffab79}span{color:#c0cbc7}
+</style><main><header><h1>UNANSWERED</h1><span>Drag across the desk to compare the two HD builds</span></header>
+<figure><img src="Station-HD-previous.png" alt="Previous HD station"><img id="hd" src="Station-HD.png" alt="HD station"><b>PREVIOUS HD</b><b>NEW HD</b><input type="range" min="0" max="100" step="0.1" value="50" aria-label="Comparison split position"></figure>
+<footer><a href="Compare.html">Compare with low poly</a><a href="UNANSWERED-HD/UNANSWERED-HD.html">▶ Play HD</a></footer></main>
+<script>document.querySelector('input').addEventListener('input',e=>document.querySelector('figure').style.setProperty('--x',e.target.value+'%'))</script></html>
+

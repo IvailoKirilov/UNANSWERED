@@ -1,0 +1,22 @@
+# HD assets and rendering
+
+## Station models
+
+The station geometry is original and generated locally with Three.js. This edition replaces all thirteen previously imported model files. The models are editable JavaScript geometry. No Blender project or exported GLB is needed.
+
+- src/workshop.js builds the Northline R–8 receiver, microphone, CV–14 television, clock, lamps, desk, ledgers, paper stack, wastebasket, shelving, field kit, fuel cans and cartons. Change a dimension in the relevant function to alter its mesh. The batch step combines fixed parts by material within each parent group. The dial, needle, hands and drawer retain independent transforms.
+- A seeded wear texture controls surface roughness and fine relief on metal and resin. Bevels receive wear through vertex colour. Wood and painted steel use object-space UVs and the base maps below. The scales and clock face are drawn on canvas.
+- src/models.js generates the survey print from an elevation field. Changing the print leaves the graph and clickable terminals in src/room.js intact.
+- src/interface.js presents the same game state on the equipment cards, records and pause screen. The overlays use native HTML and CSS.
+
+The surface maps and forest panorama use [Poly Haven CC0 assets](https://polyhaven.com/license). Local copies are in src/maps.
+
+## Surfaces and light
+
+[Fine Grained Wood](https://polyhaven.com/a/fine_grained_wood), [Wood Floor Deck](https://polyhaven.com/a/wood_floor_deck), [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet) and [Plaster Stone Wall 01](https://polyhaven.com/a/plaster_stone_wall_01) use local 2K WebP colour, OpenGL normal and roughness maps. Packed ARM maps carry roughness in green. Sharp was used during asset preparation. The [Misty Pines](https://polyhaven.com/a/misty_pines) panorama by Greg Zaal was resized to 4096 pixels wide and tinted for night. Rain on the window uses a custom shader.
+
+The room captures a local reflection cubemap on load. The wet window shader uses the room dimensions and camera position to project it. Three.js filters the same capture for roughness on metal, glazed ceramic and the CRT. The probe is static. A short screen-space ray adds current reflections on the wood floor and worktop, limited to visible surfaces.
+
+The desk lamp and two overhead lights use cached shadow maps refreshed after state changes. The moon projects the blind slats into the room. A soft inspection light lifts the dark controls. In src/optics.js the camera depth buffer drives contact shadows, depth-aware filtering and mist. Highlights diffuse at three image sizes before tone mapping. Linear half-float colour and multisampling use available WebGL support. This is a real-time rasterized scene.
+
+Original meshes include the recorder controls, switchgear, sockets, cable harnesses, enamel mug, coat, latches and safety cage. src/dressing.js generates the paperwork, calendar, desk details and service hardware. src/models.js batches the small fittings. The cloth, floor runner, stamps and panel markings use generated textures. No outside game assets were used. Vite embeds local assets into the offline build.

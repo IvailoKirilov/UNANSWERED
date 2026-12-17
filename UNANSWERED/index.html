@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>UNANSWERED • Relay 06</title>
+  <link rel="stylesheet" href="./style.css" />
+  <body>
+    <canvas id="world"></canvas>
+    <div id="glass"></div>
+    <div id="snow"></div>
+    <section id="hud" hidden>
+      <header><span id="date"></span><span id="bag">I &nbsp; / &nbsp; LOG</span></header>
+      <div id="aim"></div>
+      <div id="prompt"></div>
+      <div id="notice"></div>
+      <footer><span id="goal"></span><span id="help"></span></footer>
+    </section>
+    <main id="menu">
+      <div class="brand">
+        <svg
+          width="48"
+          height="40"
+          viewBox="0 0 48 40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <path d="M1 21h7l4-10 5 19 6-28 5 35 6-26 5 10h8" />
+        </svg>
+        FOREST RELAY &nbsp; / &nbsp; 06
+      </div>
+      <h1>UNANSWERED</h1>
+      <p id="intro">
+        22 November 1991 &nbsp;·&nbsp; 23:40<br />First night on the desk. Your predecessor
+        resigned.<br />Management says every call has been answered.
+      </p>
+      <button id="start">Begin shift</button> <button id="restart" hidden>Restart</button>
+      <details>
+        <summary>Controls &amp; settings</summary>
+        <p>
+          WASD move · Mouse look · Click use / inspect<br />Right click or Q back · Wheel tune · I
+          field log<br />Esc pause · F safety · P pause in free cursor mode
+        </p>
+        <label>Look speed <input type="range" min="2" max="22" value="10" id="speed" /></label>
+        <label>Sound <input type="range" min="0" max="100" value="48" id="sound" /></label>
+      </details>
+      <div class="foot">● &nbsp; NIGHT SERVICE &nbsp; / &nbsp; ANALOG DIVISION</div>
+    </main>
+    <dialog id="log">
+      <button id="close">Close &nbsp; ×</button
+      ><small>RELAY 06 &nbsp; / &nbsp; OPERATOR COPY</small>
+      <h2>Field log</h2>
+      <div id="items"></div>
+      <p id="entry"></p>
+      <button id="hint">Request a hint</button>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
