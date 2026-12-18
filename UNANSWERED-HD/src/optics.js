@@ -138,18 +138,31 @@ export function optics(renderer, scene, camera) {
  vec3 dir=mat3(world)*ray;
  vec3 o=world[3].xyz;
  float l=min(limit,7.),v=0.,warm=0.;
+ vec3 endPoint=o+dir*l;
+ // Reject segments entirely outside both the task lamp and moonlight volumes.
+ vec2 q0=o.xy+vec2(-.42,.47)*(o.z+3.46);
+ vec2 q1=endPoint.xy+vec2(-.42,.47)*(endPoint.z+3.46);
+ bool moon=all(lessThan(min(q0,q1),vec2(2.54,2.72))) && all(greaterThan(max(q0,q1),vec2(-2.54,1.06)));
+ bool lamp=min(o.x,endPoint.x)<-1.0 && max(o.x,endPoint.x)>-2.7 &&
+           min(o.z,endPoint.z)<-2.05 && min(o.y,endPoint.y)<1.55 && max(o.y,endPoint.y)>.8;
+ if(!moon&&!lamp)return vec3(0.);
+ float jitter=noiseValue(gl_FragCoord.xy);
  for(int i=0;i<10;i++){
- vec3 p=o+dir*(l*(float(i)+noiseValue(gl_FragCoord.xy))*.1);
+ vec3 p=o+dir*(l*(float(i)+jitter)*.1);
+ if(moon){
  float z=p.z+3.46;
  vec2 q=p.xy+vec2(-.42,.47)*z;
  float k=smoothstep(.04,.19,z)*exp(-max(0.,z)*.74);
  k*=1.-smoothstep(2.16,2.54,abs(q.x));
  k*=1.-smoothstep(.52,.83,abs(q.y-1.89));
  v+=k*(.16+.84*smoothstep(.01,.19,abs(sin(q.x*2.618))));
- vec3 b=p-vec3(-1.85,1.57,-3.22);
- warm+=(1.-smoothstep(.0,.51,length(b.xz+vec2(-.42,.85)*(-b.y))))*smoothstep(.02,.19,-b.y)*smoothstep(-.77,-.32,b.y);
  }
- return l*.1*(v*(film==4.?vec3(.09,.009,.002):vec3(.003,.012,.022))+warm*vec3(.11,.04,.008));
+ if(lamp){
+ vec3 b=p-vec3(-1.905,1.525,-2.889);
+ warm+=(1.-smoothstep(.0,.51,length(b.xz+vec2(.34,-.37)*(-b.y))))*smoothstep(.02,.19,-b.y)*smoothstep(-.77,-.32,b.y);
+ }
+ }
+ return l*.1*(v*(film==4.?vec3(.12,.011,.002):vec3(.005,.017,.032))+warm*vec3(.15,.06,.015));
  }
  void main(){
  vec3 p=positionAt(uv0);
@@ -160,20 +173,43 @@ export function optics(renderer, scene, camera) {
  occ+=w*a.r;weight+=w;
  }
  vec3 c=texture2D(source,uv0).rgb;
+ // Focus through the rain on nearby equipment. Keep the sill and window frame sharp.
+ float outside=smoothstep(4.5,10.,-p.z)*smoothstep(3.55,5.,-(world*vec4(p,1.)).z);
+ if(outside>.001){
+   vec3 soft=c*2.;
+   float total=2.;
+   for(int i=0;i<8;i++){
+     float a=float(i)*2.39996;
+     vec2 st=uv0+vec2(cos(a),sin(a))*pixel*(.8+float(i)*.19)*outside;
+     float w=smoothstep(3.5,5.,distanceAt(st));
+     soft+=texture2D(source,st).rgb*w;
+     total+=w;
+   }
+   c=mix(c,soft/total,outside*.87);
+   c=mix(c,film==4.?vec3(.12,.018,.009):vec3(.064,.12,.17),outside*.17);
+ }
  c=polish(p,c);
- c*=mix(1.,occ/weight,.86*(1.-smoothstep(4.,10.,-p.z)));
+ c*=mix(1.,occ/weight,.96*(1.-smoothstep(4.,10.,-p.z)));
  c+=texture2D(glow,uv0).rgb*.085+texture2D(aura,uv0).rgb*.16;
  c+=mist(p/-p.z,-p.z);
- c=max(vec3(0.),c)*1.13;
+ // Soft highlight shoulder and a cooler shadow response.
+ float luminance=dot(c,vec3(.2126,.7152,.0722));
+ c*=mix(vec3(.97,1.055,1.105),vec3(1.055,1.015,.97),smoothstep(.025,.55,luminance));
+ c=max(vec3(0.),c)*1.22;
  c=(c*(2.15*c+.22))/(c*(2.10*c+.85)+.31);
  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.91);
- c+=vec3(.0014,.0032,.0045);
+ c+=vec3(.00065,.0012,.0016);
  c*=1.-.26*dot(uv0-.5,uv0-.5);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(noiseValue(gl_FragCoord.xy)-.5)*.009;
  }`)
-  function resize() {
+  function resize(quality) {
+    const samples = hdr && quality === 1 ? Math.min(renderer.capabilities.maxSamples, 4) : 0
+    if (frame.samples !== samples) {
+      frame.dispose()
+      frame.samples = samples
+    }
     const { width: w, height: h } = renderer.domElement
     frame.setSize(w, h)
     for (const [target, div] of [
@@ -189,7 +225,14 @@ export function optics(renderer, scene, camera) {
       1 / camera.projectionMatrix.elements[5],
     )
   }
+  const pane = new T.Box3(new T.Vector3(-2.45, 1.04, -3.55), new T.Vector3(2.45, 2.73, -3.45))
+  const view = new T.Frustum(), projection = new T.Matrix4()
+  const exterior = scene.getObjectByName('exterior')
   function render(s) {
+    camera.updateMatrixWorld()
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    view.setFromProjectionMatrix(projection)
+    exterior.visible = view.intersectsBox(pane)
     params.film.value = s.past
     renderer.setRenderTarget(frame)
     renderer.render(scene, camera)

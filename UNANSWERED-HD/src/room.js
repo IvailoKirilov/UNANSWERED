@@ -1,3 +1,6 @@
+import { batchFixed, localLighting, indexSurface } from './rendering.js'
+import { lettering } from './lettering.js'
+import { weather } from './weather.js'
 import { workshop } from './workshop.js'
 import { setDressing } from './dressing.js'
 import { editor } from './editor.js'
@@ -67,47 +70,7 @@ export function room(scene, s) {
     t.magFilter = T.LinearFilter
     return t
   }
-  function label(p, x, y, z, w, h, str, bg = '#182321', fg = '#eee4bd', id) {
-    const map = texture(512, Math.max(32, Math.round((512 * h) / w)), (c, W, H) => {
-      c.fillStyle = bg
-      c.fillRect(0, 0, W, H)
-      c.fillStyle = fg
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      c.font = 'bold ' + Math.floor(Math.min(H * 0.76, 820 / str.length)) + 'px monospace'
-      c.fillText(str, W / 2, H * 0.51, 480)
-      c.strokeStyle = '#e3cda050'
-      c.lineWidth = 1.5
-      c.strokeRect(4, 4, W - 8, H - 8)
-      for (let i = 0; i < 1100; i++) {
-        c.fillStyle = i % 2 ? '#100c0961' : '#ecd6aa20'
-        c.fillRect(Math.random() * W, Math.random() * H, Math.random() * 3, Math.random() * 2)
-      }
-      const shade = c.createLinearGradient(0, 0, W, H)
-      shade.addColorStop(0, '#0004')
-      shade.addColorStop(0.37, '#fff1')
-      shade.addColorStop(1, '#0003')
-      c.fillStyle = shade
-      c.fillRect(0, 0, W, H)
-    })
-    return box(
-      p,
-      x,
-      y,
-      z,
-      w,
-      h,
-      0.006,
-      new T.MeshStandardMaterial({
-        map,
-        roughness: 0.52,
-        emissiveMap: map,
-        emissive: 0xffffff,
-        emissiveIntensity: 0.42,
-      }),
-      id,
-    )
-  }
+  const label = lettering()
   function lamp(p, x, y, z, color, intensity, distance) {
     const light = new T.PointLight(color, intensity, distance, 1.55)
     p.add(light)
@@ -138,7 +101,7 @@ export function room(scene, s) {
     parts[id] = b
     b.userData.id = id
     soften(box(b, 0, 0, 0, w, 0.095, 0.055, c), 0.009)
-    label(b, 0, 0, 0.03, w * 0.94, 0.065, str, c === red ? '#8f2d18' : '#18201d')
+    label(b, 0, 0, 0.0279, w * 0.94, 0.065, str, c === red ? '#8f2d18' : '#18201d')
     return b
   }
   function screen(p, x, y, z, w, h, read, color = '#9fffe0') {
@@ -258,26 +221,7 @@ export function room(scene, s) {
   const runoff = background(N)
   for (const x of [-2.4, -1.2, 0, 1.2, 2.4]) box(N, x, 1.88, 0.04, 0.08, 1.7, 0.15, pine)
   for (const y of [1.08, 2.22, 2.69]) box(N, 0, y, 0.04, 4.9, 0.065, 0.16, iron)
-  const rain = new T.BufferGeometry(),
-    drops = new Float32Array(360 * 6)
-  for (let i = 0; i < drops.length; i += 6) {
-    drops[i] = Math.random() * 5 - 2.5
-    drops[i + 3] = drops[i] + 0.014
-    drops[i + 1] = Math.random() * 2.2
-    drops[i + 2] = drops[i + 5] = -0.12
-  }
-  rain.setAttribute('position', new T.BufferAttribute(drops, 3))
-  N.add(
-    new T.LineSegments(
-      rain,
-      new T.LineBasicMaterial({
-        color: 0xb9e8ef,
-        transparent: true,
-        opacity: 0.071,
-        depthWrite: false,
-      }),
-    ),
-  )
+  const updateWeather = weather(scene, N)
   for (let i = 0; i < 6; i++) box(scene, 0, 3.13, i * 1.18 - 3, 8, 0.16, 0.13, pine)
   for (const x of [-1.95, 1.95]) {
     box(scene, x, 2.98, 0, 1.55, 0.09, 0.28, dark)
@@ -294,31 +238,31 @@ export function room(scene, s) {
   solid(0, -2.86, 6.05, 1.17)
   const desktop = finish('oak', 0xe0b68b, [2.4, 0.51], 0.36, 0.085, 0.5)
   soften(box(N, 0, 0.901, 0.625, 6.01, 0.021, 1.128, desktop), 0.008)
-  lamp(N, -1.89, 1.58, 0.33, 0xff9834, 0.282, 1.1)
+  lamp(N, -1.905, 1.52, 0.615, 0xff9834, 0.282, 1.1)
   const { furnishings, receiver, television, timepiece, fittings, bake } = workshop({
     group,
     label,
     texture,
   })
   const drawer = furnishings({ N, E, S, W, group, solid })
-  label(drawer, 0, 0.083, 0.031, 0.275, 0.047, 'M. VALE')
+  label(drawer, 0, 0.067, 0.027, 0.275, 0.047, 'M. VALE')
   function cassette(p, x, y, z, n) {
     const g = group(p, x, y, z)
     g.userData.id = 'vhs' + n
     soften(box(g, 0, 0, 0, 0.37, 0.075, 0.22, dark), 0.008)
     for (const a of [-1, 1]) cyl(g, a * 0.118, 0.04, 0, 0.044, 0.008, trim)
-    label(g, 0, 0, 0.112, 0.32, 0.052, 'VHS  /  0' + n, '#e1c897', '#251913')
-    label(g, 0, 0.041, 0, 0.14, 0.088, '0' + n, '#e1c897', '#251913').rotation.x = -Math.PI / 2
+    label(g, 0, 0, 0.1105, 0.32, 0.052, 'VHS  /  0' + n, '#e1c897', '#251913')
+    label(g, 0, 0.038, 0, 0.14, 0.088, '0' + n, '#e1c897', '#251913').rotation.x = -Math.PI / 2
     return g
   }
   label(drawer, 0.25, -0.071, -0.18, 0.153, 0.058, 'HELP', '#191815', '#ad8065').rotation.x =
     -Math.PI / 2
-  const first = cassette(drawer, 0, -0.032, -0.29, 1)
+  const first = cassette(drawer, 0, -0.037, -0.29, 1)
   // Desk lamp, paperwork and clutter
-  lamp(N, -1.83, 1.405, 0.78, 0xff993b, 0.82, 2.7)
-  const sheet = group(N, -2.14, 0.92, 0.89, 0.16)
+  lamp(N, -1.97, 1.405, 0.695, 0xff993b, 0.82, 2.7)
+  const sheet = group(N, -2.14, 0.9235, 0.877, 0.16)
   sheet.userData.id = 'paper'
-  box(sheet, 0, 0, 0, 0.42, 0.015, 0.52, tan)
+  soften(box(sheet, 0, 0, 0, 0.42, 0.015, 0.52, tan), .005)
   // Rolled enamel rim, hollow interior and dark coffee surface.
   const enamel = new T.MeshPhysicalMaterial({ color: 0xe9d9b8, roughness: 0.26, clearcoat: 0.6 })
   const mug = new T.Mesh(
@@ -366,14 +310,14 @@ export function room(scene, s) {
   )
   const directory = group(N, -0.687, 2.062, 0.178)
   directory.userData.id = 'directory'
-  box(directory, 0, 0, 0, 1.54, 0.32, 0.045, iron)
-  label(directory, 0, 0.099, 0.027, 1.44, 0.084, 'FIELD   /   CHANNEL INDEX', '#873e20', '#ffdfae')
+  soften(box(directory, 0, 0, 0, 1.54, 0.32, 0.045, iron), 0.012)
+  label(directory, 0, 0.099, 0.023, 1.44, 0.084, 'FIELD   /   CHANNEL INDEX', '#873e20', '#ffdfae')
   ;['PINE B', 'LAKE E', 'MILL C', 'HILL H', 'FIRE D', 'BASE A'].forEach((word, i) => {
     label(
       directory,
       ((i % 3) - 1) * 0.48,
       i < 3 ? 0.005 : -0.092,
-      0.027,
+      0.023,
       0.47,
       0.088,
       word,
@@ -409,13 +353,13 @@ export function room(scene, s) {
   button(radio, -0.449, -0.25, 0.25, 'LISTEN', 'listen')
   button(radio, 0.092, -0.25, 0.253, 'STATIC', 'file')
   button(radio, 0.422, -0.25, 0.243, 'SEND', 'send', red)
-  label(radio, -0.175, -0.25, 0.017, 0.217, 0.063, 'TUNE ↑', '#29271f', '#fff0ad', 'tune')
+  label(radio, -0.175, -0.25, 0.001, 0.217, 0.063, 'TUNE ↑', '#29271f', '#fff0ad', 'tune')
   wire(N, [
-    [0.03, 0.959, 0.975],
-    [0.375, 0.943, 1.053],
-    [0.355, 0.931, 0.51],
-    [1.44, 0.941, 0.39],
-  ])
+    [.052, .966, .974],
+    [.085, .965, .981],
+    [.078, .965, 1.031],
+    [.042, .972, 1.053],
+  ], .008)
   // Television
   const tv = group(N, 1.63, 0.914, 0.662, -0.17)
   tv.scale.setScalar(0.735)
@@ -436,19 +380,19 @@ export function room(scene, s) {
   )
   soften(box(tv, 0, 0.1, 0, 1.22, 0.19, 0.8, gunmetal), 0.021)
   box(tv, -0.11, 0.1, 0.414, 0.71, 0.085, 0.03, dark)
-  label(tv, 0.39, 0.1, 0.417, 0.2, 0.07, '▶ VHS')
+  label(tv, 0.39, 0.1, 0.4005, 0.2, 0.07, '▶ VHS')
   const inserted = box(tv, -0.11, 0.1, 0.51, 0.55, 0.065, 0.27, dark)
   lamp(tv, -0.1, 0.68, 0.59, 0x51ffd0, 0.42, 2.5)
 
   const bus = panel(W, 'bus', -0.55, 1.53, 0.32, 1.6, 1.06, green)
-  label(bus, 0, 0.4, 0.01, 1.18, 0.104, '06    /    EMERGENCY BUS')
+  label(bus, 0, 0.4, 0.0007, 1.18, 0.104, '06    /    EMERGENCY BUS')
   const switches = []
   for (let i = 0; i < 5; i++) {
     const n = [4, 2, 0, 1, 3][i],
       x = (i - 2) * 0.28
-    label(bus, x, 0.23, 0.01, 0.23, 0.077, lines[n] + ' ' + amps[n] + 'A')
-    box(bus, x, 0.028, 0.024, 0.15, 0.25, 0.04, dark, 'line' + n)
-    switches[n] = box(bus, x, 0, 0.09, 0.124, 0.092, 0.113, tan, 'line' + n)
+    label(bus, x, 0.23, 0.0007, 0.23, 0.077, lines[n] + ' ' + amps[n] + 'A')
+    soften(box(bus, x, 0.028, 0.024, 0.15, 0.25, 0.04, dark, 'line' + n), .012)
+    switches[n] = soften(box(bus, x, 0, 0.09, 0.124, 0.092, 0.113, tan, 'line' + n), .017)
   }
   cyl(bus, -0.52, -0.316, 0.04, 0.096, 0.08, dark, 'socket', true)
   const fuseIn = cyl(bus, -0.52, -0.316, 0.092, 0.066, 0.049, tan, 'socket', true)
@@ -475,7 +419,7 @@ export function room(scene, s) {
       iron,
     )
   const map = panel(E, 'map', 0, 1.55, 0.29, 1.86, 1.32, pine)
-  label(map, 0, 0.54, 0.01, 1.43, 0.101, 'L I N E   /   PINE  >  BASE')
+  label(map, 0, 0.54, 0.0007, 1.43, 0.101, 'L I N E   /   PINE  >  BASE')
   const coords = [
     [-0.69, 0.06],
     [-0.25, 0.31],
@@ -505,14 +449,23 @@ export function room(scene, s) {
     links.push({ link, a, b })
   }
   coords.forEach(([x, y], i) => {
-    nodes[i] = cyl(map, x, y, 0.048, 0.083, 0.086, iron, 'node' + i, true)
-    label(map, x, y - 0.137, 0.05, 0.255, 0.075, towers[i], '#151f1c', '#fce9b9', 'node' + i)
+    nodes[i] = group(map, x, y, 0.048)
+    nodes[i].userData.id = 'node' + i
+    nodes[i].cap = cyl(nodes[i], 0, 0, 0, 0.083, 0.086, iron, null, true)
+    label(map, x, y - 0.137, 0.019, 0.255, 0.075, towers[i], '#151f1c', '#fce9b9', 'node' + i)
   })
   const signButton = button(map, 0.55, -0.497, 0.38, 'LINK', 'link', red)
-  const sign = label(signButton, 0, 0, 0.035, 0.36, 0.069, 'SIGN', '#8f2d18')
+  const linkPrint = signButton.children.find((child) => child.userData.print)
+  const sign = label(signButton, 0, 0, 0.0279, 0.36, 0.069, 'SIGN', '#8f2d18')
   cyl(map, -0.66, -0.49, 0.045, 0.086, 0.084, trim, 'key', true)
   box(map, -0.66, -0.49, 0.096, 0.018, 0.105, 0.024, dark, 'key')
-  const key = box(map, -0.66, -0.49, 0.14, 0.123, 0.039, 0.096, 0xc79942, 'key')
+  const key = group(map, -0.66, -0.49, 0.14)
+  key.userData.id = 'key'
+  box(key, 0, 0, -0.023, 0.014, 0.057, 0.065, 0xc79942)
+  const bow = new T.Mesh(new T.TorusGeometry(.056,.013,12,48), material(0xc79942))
+  bow.rotation.y = Math.PI / 2
+  bow.position.z = .054
+  key.add(bow)
   label(map, -0.275, -0.5, 0.008, 0.45, 0.071, 'OVERRIDE KEY')
   const clock = panel(W, 'clock', 1.64, 1.65, 0.27, 1.15, 1.38)
   const { hr, min } = timepiece(clock)
@@ -523,40 +476,49 @@ export function room(scene, s) {
   const door = group(S, -1.62, 0, 0.13)
   door.userData.id = 'door'
   box(S, -0.99, 1.16, 0.065, 1.42, 2.32, 0.1, dark)
-  box(door, 0.63, 1.12, 0, 1.26, 2.24, 0.095, green)
-  for (const y of [0.48, 1.43]) box(door, 0.63, y, 0.056, 1, 0.75, 0.033, gunmetal)
-  label(door, 0.63, 1.61, 0.086, 0.74, 0.177, 'EXIT   /   06')
+  soften(box(door, 0.63, 1.12, 0, 1.26, 2.24, 0.095, green), .012)
+  for (const y of [0.48, 1.43]) soften(box(door, 0.63, y, 0.056, 1, 0.75, 0.033, gunmetal), .012)
+  label(door, 0.63, 1.61, 0.0731, 0.74, 0.177, 'EXIT   /   06')
   soften(box(door, 1.026, 1.02, 0.177, 0.246, 0.041, 0.051, trim), 0.018)
   cyl(door, 1.116, 1.02, 0.131, 0.042, 0.114, trim, null, true)
   box(S, -1, 2.46, 0.21, 0.53, 0.127, 0.21, glow(0xff491b))
   const locker = group(S, 1.47, 0, 0.07)
   solid(-1.47, 3.14, 1.22, 0.72)
-  box(locker, 0, 1.12, 0, 1.18, 2.24, 0.09, iron)
-  for (const a of [-1, 1]) box(locker, a * 0.56, 1.12, 0.29, 0.07, 2.24, 0.58, green)
-  for (const y of [0.1, 0.58, 1.14, 1.63, 2.2]) box(locker, 0, y, 0.29, 1.12, 0.05, 0.57, green)
+  soften(box(locker, 0, 1.12, 0, 1.18, 2.24, 0.09, iron), .012)
+  for (const a of [-1, 1]) soften(box(locker, a * .56, 1.12, .29, .07, 2.24, .58, green), .011)
+  for (const y of [0.1, 0.58, 1.14, 1.63, 2.2]) soften(box(locker, 0, y, 0.29, 1.12, 0.05, 0.57, green), .006)
   const lid = group(locker, -0.56, 0, 0.61)
   lid.userData.id = 'locker'
-  box(lid, 0.56, 1.12, 0, 1.12, 2.23, 0.06, green)
-  label(lid, 0.56, 1.68, 0.04, 0.68, 0.146, 'SUPPLY')
+  soften(box(lid, 0.56, 1.12, 0, 1.12, 2.23, 0.06, green), .012)
+  label(lid, 0.56, 1.68, 0.0306, 0.68, 0.146, 'SUPPLY')
   for (let i = 0; i < 5; i++) box(lid, 0.56, 1.88 + i * 0.051, 0.04, 0.53, 0.023, 0.02, dark)
-  box(lid, 1, 1.08, 0.067, 0.05, 0.31, 0.08, trim)
+  wire(lid, [[1, .95, .111], [1, .96, .177], [1, 1.2, .177], [1, 1.21, .111]], .019, trim)
   // Stand the cassette on its long edge. The full face is a physical target.
   const second = cassette(locker, 0, 1.275, 0.395, 2)
   second.rotation.x = Math.PI / 2
-  const fuse = group(locker, 0, 1.785, 0.39)
+  const fuse = group(locker, 0, 1.786, 0.39)
   fuse.userData.id = 'fuse'
   cyl(fuse, 0, 0, 0, 0.061, 0.25, tan)
   for (const y of [-0.103, 0.103]) cyl(fuse, 0, y, 0, 0.067, 0.055, trim)
-  label(locker, 0, 1.635, 0.58, 0.43, 0.075, 'FUSE')
+  label(locker, 0, 1.63, 0.578, 0.25, 0.047, 'FUSE')
   lamp(locker, 0, 1.52, 0.47, 0xffcf88, 0.36, 1.4)
   const archive = panel(S, 'archive', -2.85, 1.22, 0.67, 1.39, 0.86)
   solid(2.85, 3.14, 1.45, 0.75)
-  box(S, -2.85, 0.405, 0.36, 1.39, 0.81, 0.63, green)
+  soften(box(S, -2.85, 0.405, 0.36, 1.39, 0.81, 0.63, green), .012)
   label(archive, 0, 0.329, 0.007, 1, 0.089, 'PULSE ARCHIVE')
   button(archive, -0.26, 0.158, 0.38, '• SHORT', 'short')
   button(archive, 0.26, 0.158, 0.38, '— LONG', 'long')
-  const third = cassette(archive, 0, -0.17, 0.063, 3)
-  const hatch = box(archive, 0, -0.166, 0.218, 1.21, 0.36, 0.046, green)
+  // The cassette stands upright in a shallow tray behind a hinged cover.
+  const third = cassette(archive, 0, -0.178, 0.071, 3)
+  third.rotation.x = Math.PI / 2
+  soften(box(archive, 0, -.301, .082, .497, .026, .164, gunmetal), .007)
+  for (const x of [-.224,.224])
+    soften(box(archive, x, -.22, .074, .036, .153, .148, dark), .009)
+  const hatch = group(archive, 0, -.346, .188)
+  soften(box(hatch, 0, .18, 0, 1.21, .36, .038, green), .015)
+  soften(box(hatch, 0, .283, .024, .274, .048, .022, iron), .009)
+  for (const x of [-.47,.47])
+    cyl(archive, x, -.346, .188, .028, .15, trim).rotation.z = Math.PI / 2
   const coat = group(S, 0.26, 1.74, 0.22)
   coat.userData.id = 'coat'
 
@@ -564,8 +526,13 @@ export function room(scene, s) {
   for (const x of [-2.84, 2.9])
     for (let i = 0; i < 2; i++) cyl(E, x + i * 0.14, 1.6, 0.139, 0.058, 3.2, iron)
   for (const x of [-2.45, 2.25]) {
-    box(E, x, 0.56, 0.27, 0.68, 1.12, 0.43, green)
-    for (let i = 0; i < 15; i++) box(E, x, 0.19 + i * 0.052, 0.5, 0.57, 0.026, 0.026, dark)
+    soften(box(E, x, 0.56, 0.27, 0.68, 1.12, 0.43, green), .012)
+    // Each louvre has a recessed opening and a folded lip.
+    soften(box(E, x, .556, .489, .586, .8, .012, dark), .005)
+    for (let i = 0; i < 15; i++)
+      box(E, x, .19 + i * .052, .511, .556, .01, .052, green).rotation.x = .55
+    for (const sign of [-1, 1])
+      for (const y of [.09, 1.03]) cyl(E, x + sign * .285, y, .49, .013, .013, trim, null, true)
     solid(3.73, x, 0.56, 0.73)
   }
   solid(-3.82, 0.55, 0.4, 1.65)
@@ -575,6 +542,7 @@ export function room(scene, s) {
   const updateRack = instruments(s, { E, panel, cyl, box, button, group, label, texture, green })
   solid(3.82, 1.92, 0.4, 1.57)
   solid(3.82, -1.92, 0.4, 1.57)
+  soften(box(E, 0, 2.35, .048, 1.29, .156, .1, iron), .008)
   const signs = [
     'REPORT EVERY CALL',
     'EVERY CALL IS RECORDED',
@@ -582,8 +550,9 @@ export function room(scene, s) {
     'NOBODY CALLED',
     'YOU ARE STILL HERE',
   ].map((str) => label(E, 0, 2.35, 0.1, 1.27, 0.14, str, '#572a21', '#efdab0'))
+  soften(box(S, 1.47, 2.53, .068, 1.21, .15, .137, iron), .009)
   label(S, 1.47, 2.53, 0.138, 1.19, 0.13, '06   /   STORES')
-  const settleDust = setDressing({
+  setDressing({
     N,
     E,
     S,
@@ -651,6 +620,7 @@ export function room(scene, s) {
     third,
     fuse,
     mark,
+    nodes,
     coords,
     switches,
     parts,
@@ -681,10 +651,30 @@ export function room(scene, s) {
       if (m.isMesh && !m.material.transparent) m.castShadow = true
     })
   const renderLight = lighting(scene, N)
+  const fixed = [
+    scene, ...walls, ...Object.values(panels), door, lid, locker, drawer,
+    directory, first, second, third, fuse, hatch,
+  ]
+  scene.traverse((m) => {
+    if (m.userData.fixedChildren) fixed.push(m)
+    if (m.userData.print) m.castShadow = false
+    if (m.material?.isMeshStandardMaterial) m.material.onBeforeCompile = localLighting
+  })
+  batchFixed(fixed, new Set([...switches, ...signs, inserted, needle, fuseIn]))
+  scene.traverse((m) => {
+    if (!m.isMesh) return
+    indexSurface(m.geometry)
+    // All transforms of a fixed mesh are inherited from its group.
+    if (!switches.includes(m) && m !== inserted && m !== fuseIn && !m.isInstancedMesh &&
+        !m.material.isMeshBasicMaterial) {
+      m.updateMatrix()
+      m.matrixAutoUpdate = false
+    }
+  })
   const approach = (v, target, dt) => T.MathUtils.damp(v, target, 10, dt)
   function animate(dt, t, loading, won) {
     runoff(t, s)
-    settleDust(t)
+    updateWeather(t, s)
     updateRack(dt)
     updateEditor(dt, t)
     moon.color.setHex(s.past === 4 ? 0xff4728 : 0x9bdcff)
@@ -697,9 +687,9 @@ export function room(scene, s) {
       moon.shadow.needsUpdate = true
     }
     move(drawer.position, 'z', s.drawer && !s.past ? 1.69 : 1.17)
-    move(lid.rotation, 'y', s.cabinet && !s.past ? -1.77 : 0)
+    lid.rotation.y = approach(lid.rotation.y, s.cabinet && !s.past ? -1.77 : 0, Math.min(dt, .024))
     move(door.rotation, 'y', won ? -1.53 : 0)
-    move(hatch.position, 'y', s.archive && s.past !== 4 ? 0.61 : -0.166)
+    move(hatch.rotation, 'x', s.archive && s.past !== 4 ? 2.67 : 0)
     move(needle.position, 'x', -0.214 + 0.0612 * s.channel)
     move(mark.rotation, 'z', (-s.channel * Math.PI) / 4)
     move(inserted.position, 'z', 0.65 - loading * 0.39)
@@ -713,7 +703,7 @@ export function room(scene, s) {
     move(key.position, 'z', s.key ? 0.14 : 0.38)
     key.visible = s.key
     sign.visible = s.past === 2
-    mug.visible = true
+    linkPrint.visible = !sign.visible
     coat.visible = s.past !== 1
     for (const [id, b] of Object.entries(parts)) move(b.position, 'z', 0.025)
     switches.forEach((b, i) => move(b.position, 'y', s.sequence.includes(i) ? 0.086 : -0.057))
@@ -723,24 +713,19 @@ export function room(scene, s) {
       link.material = start >= 0 && end >= 0 && Math.abs(start - end) === 1 ? lit : unlit
     }
     nodes.forEach((b, i) => {
-      b.material = material(
+      b.cap.material = material(
         s.path.includes(i) || (s.past === 2 && i === 1 && s.span) ? 0xffac41 : 0x567169,
       )
       move(b.position, 'z', s.path.includes(i) ? 0.019 : 0.048)
     })
-    move(hr.rotation, 'z', (-(s.buried && s.past === 3 ? 2 : s.hour % 12) * Math.PI) / 6)
-    move(min.rotation, 'z', (-(s.buried && s.past === 3 ? 35 : s.minute) * Math.PI) / 30)
+    const stopped = s.buried && s.past === 3
+    const hour = stopped ? 2 + 35 / 60 : (s.hour % 12) + s.minute / 60
+    move(hr.rotation, 'z', -hour * Math.PI / 6)
+    move(min.rotation, 'z', (-(stopped ? 35 : s.minute) * Math.PI) / 30)
     overhead.intensity =
       (s.past === 1 ? 15 : s.past === 3 ? 1 : s.stage >= 8 ? 1.1 : 1.68) + 0.13 * Math.sin(t * 46)
     alarm.intensity = s.past === 1 ? 0 : (s.stage >= 8 ? 7 : 3.3) * (1 + 0.43 * Math.sin(t * 3))
     displays.forEach((f) => f(t))
-    for (let i = 0; i < drops.length; i += 6) {
-      if (drops[i + 1] > 2.85) drops[i + 1] = 1
-      drops[i + 1] -= (s.past === 4 ? -1 : 1) * dt * (2 + (i % 7) * 0.42)
-      if (drops[i + 1] < 1) drops[i + 1] = 2.85
-      drops[i + 4] = drops[i + 1] + 0.11
-    }
-    rain.attributes.position.needsUpdate = true
   }
-  return { drawer, panels, colliders, animate, parts, tv }
+  return { drawer, lid, panels, colliders, animate, parts, tv }
 }

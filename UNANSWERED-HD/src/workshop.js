@@ -86,11 +86,11 @@ export function workshop({ group, label, texture }) {
   function ring(p, x, y, z, r, t, c, mat = alloy) {
     return part(p, new T.TorusGeometry(r, t, 8, 64), x, y, z, c, mat)
   }
-  function pipe(p, points, r, c, mat = alloy) {
+  function pipe(p, points, r, c, mat = alloy, segments = Math.max(8, points.length * 5), sides = 10) {
     const curve = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)))
     return part(
       p,
-      new T.TubeGeometry(curve, Math.max(8, points.length * 5), r, 10, false),
+      new T.TubeGeometry(curve, segments, r, sides, false),
       0,
       0,
       0,
@@ -324,36 +324,64 @@ export function workshop({ group, label, texture }) {
     }
     label(radio, -0.329, 0.407, -0.168, 0.449, 0.057, 'NORTHLINE    /    R–8', '#192522', '#f1cd8d')
     slab(radio, -0.329, 0.393, -0.214, 0.491, 0.108, 0.076, jade, paint, 0.012)
-    // Desk microphone on a weighted foot with slotted chrome grille.
-    const mic = group(radio, 0.799, -0.331, -0.126, -0.23)
-    disc(mic, 0, 0.018, 0, 0.131, 0.036, black, resin, false)
-    disc(mic, 0, 0.049, 0, 0.112, 0.028, jade, paint, false)
-    disc(mic, 0, 0.078, 0, 0.056, 0.055, brass, alloy, false)
-    disc(mic, 0, 0.284, 0, 0.023, 0.386, nickel, alloy, false)
-    for (let j = 0; j < 7; j++)
-      disc(mic, 0, 0.112 + j * 0.013, 0, 0.034, 0.009, black, resin, false)
-    for (const a of sides)
-      pipe(
-        mic,
-        [
-          [0, 0.44, 0],
-          [0.117 * a, 0.505, 0],
-          [0.125 * a, 0.653, 0],
-        ],
-        0.013,
-        nickel,
-      )
-    slab(mic, 0, 0.631, 0, 0.212, 0.274, 0.139, nickel, alloy, 0.056)
-    slab(mic, 0, 0.633, 0.067, 0.178, 0.227, 0.018, black, resin, 0.009)
-    for (let j = -7; j <= 7; j++)
-      slab(mic, 0, 0.631 + j * 0.014, 0.08, 0.173, 0.006, 0.009, nickel, alloy)
-    slab(mic, 0, 0.631, 0.086, 0.022, 0.231, 0.014, brass)
+    // Cast desk stand with a pivoting broadcast capsule and a ribbed grille.
+    const mic = group(radio, .825, -.335, -.126, -.23)
+    mic.name = 'Broadcast stand'
+    const shell = 0xb9b8a5
+    function turned(parent, profile, tint, finish) {
+      const curve = profile.map(([r,y]) => new T.Vector2(r,y))
+      return part(parent, new T.LatheGeometry(curve,48), 0,0,0,tint,finish)
+    }
+    disc(mic, 0, .009, 0, .133, .018, black, resin, false)
+    turned(mic, [[.135,.018],[.134,.034],[.126,.045],[.1,.059],[.054,.067],
+      [.048,.078],[.047,.096],[0,.096]], jade, paint)
+    for (const [y,r] of [[.023,.135],[.09,.048],[.218,.031],[.435,.027]])
+      ring(mic,0,y,0,r,.004,brass).rotation.x = pi/2
+    disc(mic,0,.151,0,.032,.126,black,resin,false)
+    disc(mic,0,.33,0,.021,.238,shell,alloy,false)
+    for (let j=0;j<9;j++)
+      ring(mic,0,.106+j*.012,0,.033,.004,black,resin).rotation.x = pi/2
+    const head = group(mic,0,.63,0)
+    head.name = 'Microphone'
+    head.rotation.x = -.19
+    // The cross-section tapers into the grille shoulders at both ends.
+    const profile = [[0,-.153],[.043,-.151],[.073,-.141],[.097,-.119],[.11,-.086],
+      [.113,0],[.11,.086],[.097,.119],[.073,.141],[.043,.151],[0,.153]]
+    turned(head,profile,black,resin).scale.z = .76
+    for (const a of sides) {
+      pipe(mic, [[0,.449,0],[a*.097,.469,0],[a*.137,.503,0],[a*.142,.63,0]],.014,shell)
+      for (const [x,r,d,c] of [[.124,.029,.037,black],[.146,.035,.017,shell],[.16,.021,.014,brass]])
+        disc(mic,a*x,.63,0,r,d,c).rotation.z = pi/2
+      slab(mic,a*.168,.63,0,.002,.006,.029,black,resin).rotation.x = .55
+      const cap = group(head,0,a*.12,0)
+      if (a<0) cap.rotation.x = pi
+      turned(cap, [[.101,0],[.091,.013],[.073,.025],[.046,.034],[0,.037]],shell,alloy).scale.z = .77
+    }
+    for (let j=-7;j<=7;j++) {
+      const y = j*.016, radius = .117 - .013*Math.pow(j/7,4)
+      // Elliptical bars wrap around both faces of the dark acoustic screen.
+      const rib = part(head,new T.TorusGeometry(radius,.0048,6,40),0,y,0,shell,alloy)
+      rib.rotation.x = pi/2
+      rib.scale.y = .77
+    }
+    for (let i=-12;i<=12;i++) {
+      const x = i*.0076
+      pipe(head,[-.115,-.086,0,.086,.115].map(y=>{
+        const r = .113 - .015*Math.pow(y/.115,4)
+        return [x,y,.76*Math.sqrt(r*r-x*x)]
+      }),.00145,0x535550,alloy,10,5)
+    }
+    pipe(head,[[0,-.127,.075],[0,-.081,.089],[0,0,.092],[0,.081,.089],[0,.127,.075]],.009,brass)
+    disc(head,0,-.048,.095,.025,.01,brass)
+    disc(head,0,-.048,.101,.019,.005,jade,paint)
+    for (const a of [-1,0,1]) slab(head,a*.008,-.048,.105,.003,a ? .012 : .024,.002,ivory,card)
     pipe(
       mic,
       [
-        [0, 0.033, 0.077],
-        [0.045, 0.027, 0.169],
-        [0.222, 0.028, 0.17],
+        [.107, .031, .056],
+        [.166, .022, .068],
+        [.244, .023, .087],
+        [.252, .077, .114],
       ],
       0.013,
       black,
@@ -443,14 +471,16 @@ export function workshop({ group, label, texture }) {
     return { hr, min }
   }
   function taskLight(N) {
-    const arm = group(N, -1.583, 0.913, 0.131)
-    disc(arm, 0, 0.022, 0, 0.181, 0.041, black, resin, false)
-    disc(arm, 0, 0.048, 0, 0.164, 0.031, jade, paint, false)
+    // Bare oak between the pad and receiver, in front of the projecting sill.
+    const arm = group(N, -1.26, 0.9115, 0.425)
+    arm.name = 'Task lamp'
+    disc(arm, 0, 0.021, 0, 0.147, 0.042, black, resin, false)
+    disc(arm, 0, 0.054, 0, 0.133, 0.026, jade, paint, false)
     disc(arm, 0, 0.079, 0, 0.06, 0.044, brass, alloy, false)
     const joints = [
       [0, 0.11, 0],
-      [0.143, 0.544, 0.042],
-      [-0.196, 0.806, 0.105],
+      [-0.055, 0.566, 0.042],
+      [-0.519, 0.806, 0.105],
     ]
     for (const [x, y, z] of joints) {
       disc(arm, x, y, z, 0.043, 0.093, jade, paint)
@@ -496,16 +526,18 @@ export function workshop({ group, label, texture }) {
     pipe(
       arm,
       [
-        [0.139, 0.035, 0],
-        [0.32, 0.006, -0.066],
-        [0.47, 0.007, 0.062],
-        [0.76, 0.009, -0.071],
+        [0.045, 0.032, -0.121],
+        [0.093, 0.015, -0.171],
+        [0.223, 0.01, -0.219],
+        [0.63, 0.01, -0.243],
+        [0.736, 0.052, -0.151],
+        [0.736, 0.064, -0.075],
       ],
       0.009,
       black,
       resin,
     )
-    const hood = group(arm, -0.282, 0.677, 0.159)
+    const hood = group(arm, -0.605, 0.677, 0.159)
     hood.rotation.set(-0.42, 0, -0.52)
     const profile = [
       [0.199, -0.081],
@@ -597,13 +629,14 @@ export function workshop({ group, label, texture }) {
       slab(carton, 0, 0.261, 0.254, 0.169, 0.034, 0.013, black, resin)
       label(carton, 0, 0.159, 0.254, 0.302, 0.073, title, '#d7c59f', '#402d21')
     }
-    const kit = group(rack, -0.022, 1.23, 0.066, -0.07)
+    const kit = group(rack, -0.022, 1.23, 0.082, -0.035)
     kit.userData.id = 'toolbox'
     const oxide = 0x9a3e24
     slab(kit, 0, 0.104, 0, 0.787, 0.208, 0.441, oxide, paint, 0.028)
     slab(kit, 0, 0.21, 0, 0.753, 0.016, 0.403, black, resin)
     const lid = group(kit, 0, 0.216, -0.209)
-    lid.rotation.x = -0.214
+    lid.rotation.x = -0.32
+    lid.scale.y = .885
     slab(lid, 0, 0.198, 0, 0.779, 0.391, 0.038, oxide, paint, 0.018)
     rail(lid, 0, 0.201, 0.026, 0.754, 0.358, 0.017, nickel)
     for (let j = 0; j < 6; j++) {
@@ -620,7 +653,7 @@ export function workshop({ group, label, texture }) {
       slab(kit, 0, 0.224, a * 0.095, 0.546, 0.019, 0.018, nickel)
       slab(kit, a * 0.217, 0.231, a * 0.095, 0.211, 0.054, 0.062, a < 0 ? red : jade, resin, 0.02)
     }
-    label(kit, 0, 0.123, 0.223, 0.293, 0.074, 'FIELD KIT   /   06')
+    label(kit, 0, 0.123, 0.221, 0.293, 0.074, 'FIELD KIT   /   06')
   }
   function furnishings({ N, W, E, solid }) {
     const base = group(N, 0, 0, 0)
@@ -677,7 +710,7 @@ export function workshop({ group, label, texture }) {
       }
     }
     taskLight(N)
-    const notes = group(N, -2.15, 0.912, 0.404, 0.119)
+    const notes = group(N, -2.15, 0.916, 0.404, 0.119)
     notes.userData.id = 'paper'
     for (let i = 0; i < 12; i++)
       slab(
@@ -772,7 +805,7 @@ export function workshop({ group, label, texture }) {
       [patch, 'PB–3'],
     ]) {
       for (const sign of sides) {
-        const x = 0.687 * sign
+        const x = 0.701 * sign
         pipe(
           panel,
           [
@@ -789,7 +822,7 @@ export function workshop({ group, label, texture }) {
         for (const y of [-0.29, 0.29]) disc(panel, x, y, 0.012, 0.026, 0.018, black, resin)
       }
       if (panel === patch)
-        label(panel, 0.487, -0.465, 0.009, 0.202, 0.044, serial + '  /  91', '#484435', '#e6ce97')
+        label(panel, 0.487, -0.465, 0.001, 0.202, 0.044, serial + '  /  91', '#484435', '#e6ce97')
     }
     rail(scope, 0, 0.116, 0.041, 1.27, 0.46, 0.012, nickel)
     label(scope, 0, -0.453, 0.012, 0.25, 0.041, 'PM–2   /   91', '#484435', '#e6ce97')

@@ -6,7 +6,7 @@ The last operator left three recordings. A fourth bears tomorrow’s date. Step 
 
 ## Play offline
 
-Extract the ZIP and open **UNANSWERED-HD.html** in a desktop browser with WebGL 2, a keyboard and a mouse with a wheel. Edge was used for testing. Wait for the embedded assets to load, then select **Begin shift** and allow mouse control. Sound starts on this gesture. Start with a low volume. The game uses moving grain, intermittent light changes and radio noise.
+Extract the ZIP and open **UNANSWERED-HD.html** in a desktop browser with WebGL 2, a keyboard and a mouse. Edge was used for testing. Wait for the embedded assets to load, then select **Begin shift** and allow mouse control. Sound starts on this gesture. Start with a low volume. The game uses moving grain, intermittent light changes and radio noise.
 
 After an update, reload a previously opened tab to see the new version. The standalone file includes the renderer, styling and game. No server, login or internet connection is needed. The separate index.html is the development entry point and needs Vite.
 
@@ -16,23 +16,24 @@ The separate low-poly project has a shorter, different puzzle sequence. For a fa
 
 ## Graphics
 
-Open Controls & settings at launch or pause with P. High renders up to 2560 × 1440 at up to 1.5 times CSS resolution. Balanced and Performance use 75% and 55% of that width and height respectively. They keep the same meshes, shadows and effects. If the camera feels slow on your GPU, try Balanced first. Hardware acceleration is recommended.
+Open Controls & settings at launch or pause with P. High renders up to 2560 × 1440 at up to 1.5 times CSS resolution. Balanced and Performance use 75% and 55% of that width and height respectively. Both retain the meshes and shadows and disable multisample anti-aliasing. Set Head motion to zero for a steady camera. Vertical field of view ranges from 56° to 80° and defaults to 64°. If the camera feels slow on your GPU, try Balanced first. Hardware acceleration is recommended.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
 | WASD, Shift, mouse | Walk, hurry, turn and look up or down |
-| Left click | Use an object within reach. Click a panel once to inspect, then aim at individual controls |
+| Space | Hold while moving for a slower walk |
+| E or left click | Use an object within reach. Click a panel once to inspect, then aim at individual controls |
 | Right click or Q | Leave an inspection |
-| Wheel over dial | Tune one channel per event. The clock buttons also accept the wheel |
+| Wheel or [ and ] over a dial | Tune in either direction. Click or press E to advance one step |
 | F held before click | Lift the safety for TEST and RELEASE |
 | F plus sustained left press | Transmit while aiming at SEND |
 | I | Open or close your inventory and field log. Select evidence or request a contextual hint |
 | Esc or P | Pause, adjust sensitivity and volume, resume or restart. Esc in the log closes it |
 | Play again | Start a clean shift after escaping |
 
-If pointer lock is denied, move to a screen edge or use arrow keys to turn, use the centre dot for a normal click, then point directly at controls in close-up. Shift moves faster. P pauses and Resume retries mouse capture. Move closer if the dot stays white. The orange ring indicates a target. Progress survives pauses and recordings for this session. Reloading starts over.
+If pointer lock is denied, move to a screen edge or use arrow keys to turn, then point the dot at the object or control you want to use. Shift moves faster. P pauses and Resume retries mouse capture. Move closer if the dot stays white. The orange ring indicates a target. Progress survives pauses and recordings for this session. Reloading starts over.
 
 ## Develop
 
@@ -57,6 +58,8 @@ The Vite chunk-size advisory is expected because the renderer ships in one bundl
 
 - src/input.js registers browser listeners. Start here for the defense.
 - src/main.js owns the camera, frame loop, collision response, inspection, raycasting, transitions and display.
+- src/lettering.js draws signs, paper tags and painted text into a shared texture. src/rendering.js combines fixed parts and indexes identical vertices. rendering.test.js checks that geometry and interaction targets survive these steps.
+- src/motion.js resolves movement around furniture. src/weather.js draws rain, drifting particles and dust released by opening the drawer and locker.
 - src/game.js contains the shared state factory, objectives, hints and action rules. game.test.js exercises these without a browser.
 - src/hd.js loads the material maps and sets up lighting and shadow updates. src/workshop.js builds the furniture and instruments from geometry, including the moving drawer, hands and tuning assembly. src/interface.js updates the log and close-up guides. src/room.js assembles the room, interactions and animation. src/models.js builds custom fittings, the coat, controls and small parts.
 - src/editor.js animates the six cuts. src/instruments.js draws the phase monitor and builds the cables. src/forest.js creates the 3D terrain, canopy, tower and the view in the final tape.
@@ -66,7 +69,7 @@ The Vite chunk-size advisory is expected because the renderer ships in one bundl
 
 ## Playtest
 
-[HD timing and test notes](docs/playtest.md). The completion screen displays the duration of the shift, including log reading and excluding pauses.
+[HD timing and test notes](docs/playtest.md). The completion screen displays the duration of the shift, excluding pauses and time spent in the field log.
 
 ## School submission · 4 January 2027
 

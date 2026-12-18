@@ -96,15 +96,24 @@ export function background(N) {
    float seed=hash(floor(q));
    vec2 p=fract(q)-vec2(.24+.54*n,.44);
    p.y*=1.6;
+   p.x+=.018*sin(v.y*34.+n*9.);
    float r=length(p);
+   // A second, almost stationary population of fine beads catches room reflections.
+   vec2 cell=v*vec2(178.,60.);
+   vec2 local=fract(cell)-.5;
+   vec2 bead=local+.55*(vec2(hash(floor(cell)),hash(floor(cell)+31.))-.5);
+   float radius=.018+.115*pow(hash(floor(cell)+58.),3.);
+   float footprint=max(.012,fwidth(cell.x));
+   float mask=(1.-smoothstep(radius,radius+footprint*.42,length(bead)))*(1.-smoothstep(.15,.55,footprint));
+   vec2 slope=bead/max(.03,radius)*mask;
    float rim=(1.-smoothstep(.0,.038,abs(r-.094*seed)))*seed;
    float line=(1.-smoothstep(.0,.043,abs(p.x)))*step(.0,p.y)*pow(n,8.);
-   vec3 d=reflect(normalize(pos-cameraPosition),normalize(vec3(p*(rim*.8+line*.4),1.)));
+   vec3 d=reflect(normalize(pos-cameraPosition),normalize(vec3(slope*.52+p*(rim*2.9+line*.9),1.)));
    vec3 intercept=(mix(vec3(-4.,0.,-3.5),vec3(4.,3.2,3.5),step(vec3(0.),d))-pos)/(d+vec3(.00001));
    vec3 ray=pos+min(intercept.x,min(intercept.y,intercept.z))*d-vec3(0.,1.63,-1.62);
    vec3 reflected=textureCube(reflection,ray,1.8).rgb;
    float fresnel=pow(1.-abs(d.z),3.);
-   gl_FragColor=vec4(reflected+vec3(.004,.012,.02)+vec3(.37,.6,.78)*(rim*.48+line*.11),.16+.38*fresnel+.26*rim);
+   gl_FragColor=vec4(reflected+vec3(.004,.012,.02)+vec3(.37,.6,.78)*(rim*.26+line*.055+mask*max(0.,-slope.y)*.29),.16+.38*fresnel+.26*rim+.25*mask);
   }`,
     }),
   )
@@ -121,7 +130,7 @@ export function background(N) {
 }
 export function lighting(scene, N) {
   const task = new T.SpotLight(0xffad5a, 6.25, 3.05, 0.936, 0.62, 1.9)
-  task.position.set(-1.865, 1.555, 0.29)
+  task.position.set(-1.93, 1.485, 0.637)
   task.target.position.set(-2.127, 0.906, 0.85)
   N.add(task, task.target)
   const ceiling = new T.SpotLight(0xa2c8ce, 16, 7.5, 1.26, 0.48, 1.66)
@@ -147,16 +156,24 @@ export function lighting(scene, N) {
     m.receiveShadow = true
     if (!m.material.isShaderMaterial) m.castShadow = true
   })
-  let previous = '',
-    settle = 0
-  return (s) => {
-    const stamp = [s.drawer, s.cabinet, s.past, s.stage, s.archive, s.key, s.fuse, s.test].join()
-    if (previous !== stamp) settle = performance.now() + 700
-    if (previous !== stamp || (settle && performance.now() > settle)) {
-      if (previous === stamp) settle = 0
+  // The desk lamp cannot reach the locker, route map or archive. Invalidate
+  // only its own casters, independently of the two room-wide shadow maps.
+  function shadowUpdates(...lights) {
+    let previous, settle = 0
+    return (stamp, now) => {
+      if (stamp === previous && (!settle || now < settle)) return
+      settle = stamp === previous ? 0 : now + 700
       previous = stamp
-      back.shadow.needsUpdate = task.shadow.needsUpdate = ceiling.shadow.needsUpdate = true
+      for (const light of lights) light.shadow.needsUpdate = true
     }
+  }
+  const roomShadows = shadowUpdates(ceiling, back)
+  const deskShadows = shadowUpdates(task)
+  return (s) => {
+    const now = performance.now()
+    const desk = Number(s.drawer && !s.past) + 2 * Number(!s.stage && !s.past)
+    deskShadows(desk, now)
+    roomShadows([desk, s.cabinet && !s.past, s.past, s.stage, s.archive, s.key, s.fuse, s.test].join(), now)
     back.intensity = s.past === 1 ? 10 : s.past === 3 ? 2.3 : 6.5
     ceiling.intensity = s.past === 1 ? 17 : s.past === 3 ? 1.6 : s.stage >= 8 ? 2.1 : 4.9
   }

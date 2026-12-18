@@ -24,3 +24,11 @@ The standalone build loaded offline in Edge at 1600 × 940. The High preset used
 ## Station and menu revision
 
 In Edge at 840 × 540, mouse and keyboard input was used to search the coat, open Vale’s new drawer, take the first tape, enter Induction and tune to C. The radio scale, needle and guide tracked the channel together. The clock, patch bay, phase monitor and route board were inspected in the recording. The clock guide was then clarified and additional hardware and survey graphics added. This was a targeted check. The earlier complete playthrough times refer to previous builds.
+
+## HD model and rendering revision
+
+A headless Chrome run at 960 × 540 reached ESCAPED through all four recordings, the override, the rescue circuit and the timed transmission. The extended route also tried the locked drawer, early exit, eight incorrect archive pulses, filing the live call and releasing SEND early. The operator could recover and finish in each case.
+
+The temporary test build exposed the scene to locate targets and verify hits. It advanced the simulation clock in fixed steps, used keyboard and pointer events for movement and actions, and rendered selected checkpoints. It used the known solutions with no inventory edits, teleporting or puzzle skips. This test checks progression and targeting. It cannot measure real-time play duration or how easily a new player understands the clues.
+
+At the starting desk view on High, the scene pass went from 464 to 298 draw calls. The renderer reported 156 textures before and 52 after. Detailed bevels and combined meshes increased submitted triangles from about 254,000 to 279,000 here. These counts exclude post-processing draws. Short frame-time samples varied across runs, so they do not establish an FPS improvement on other hardware.

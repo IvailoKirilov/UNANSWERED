@@ -3,6 +3,7 @@ import * as T from 'three'
 // All coordinates here are local to the outside of the north wall.
 export function forest(N) {
   const yard = new T.Group()
+  yard.name = 'exterior'
   N.add(yard)
   let seed = 1477
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -25,6 +26,7 @@ export function forest(N) {
       m.setColorAt(i, new T.Color(color))
     })
     yard.add(m)
+    return m
   }
   // Cut individual needles out of each whorl, retaining parallax through the canopy.
   const canvas = document.createElement('canvas')
@@ -78,11 +80,22 @@ export function forest(N) {
       ])
     }
   }
-  batch(
+  const foliage = batch(
     new T.PlaneGeometry(),
     new T.MeshBasicMaterial({ map: alpha, alphaTest: 0.39, side: T.DoubleSide }),
     sprays,
   )
+  foliage.material.onBeforeCompile = (shader) => {
+    shader.uniforms.windTime = windTime
+    shader.vertexShader = 'uniform float windTime;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       vec3 base=instanceMatrix[3].xyz;
+       float gust=sin(windTime*1.7+base.x*.84+base.z*.62);
+       transformed.y+=(.014*gust+.007*sin(windTime*3.1+base.y*2.))*(position.x+.5);`,
+    )
+  }
+  const windTime = { value: 0 }
   const land = new T.PlaneGeometry(28, 14, 80, 40)
   land.rotateX(-Math.PI / 2)
   const v = land.attributes.position
@@ -129,6 +142,7 @@ export function forest(N) {
   slab(-0.45, 1.36, 0.1, 0.97, 0.45, 0.12, 0x160f11)
   yard.traverse((m) => (m.raycast = () => {}))
   return (t, s) => {
+    windTime.value = t
     copy.visible = s.past === 4 || !!s.denials
     copy.position.set(0, 0, -5.7 + s.echo.length * 0.93)
     beacon.visible = s.past === 3 || t % 3 < 0.45

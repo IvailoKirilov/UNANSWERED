@@ -1,3 +1,4 @@
+import { soften } from './hd.js'
 import * as T from 'three'
 import { sources, outputs, targetWave } from './game.js'
 
@@ -7,8 +8,8 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
   const black = 0x141616,
     nickel = 0xb3a38a
   const row = (i) => 0.232 - i * 0.236
-  label(bay, 0, 0.427, 0.008, 1.22, 0.095, '06    /    PATCH BAY')
-  label(scope, 0, 0.427, 0.008, 1.22, 0.095, '06    /    PHASE MONITOR')
+  label(bay, 0, 0.427, 0.001, 1.22, 0.095, '06    /    PATCH BAY')
+  label(scope, 0, 0.427, 0.001, 1.22, 0.095, '06    /    PHASE MONITOR')
   button(bay, 0, -0.418, 0.39, 'CHECK', 'check')
   button(scope, 0, -0.305, 0.31, 'LOCK', 'lock')
   const lamps = [],
@@ -21,10 +22,10 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
         y = row(i)
       label(
         bay,
-        side * 0.524,
+        side * 0.511,
         y,
         0.01,
-        0.27,
+        0.238,
         0.088,
         (side < 0 ? sources : outputs)[i],
         '#182321',
@@ -40,12 +41,14 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
     )
     for (let j = 0; j < 3; j++) {
       const wire = group(bay, 0, 0, 0)
-      const z = 0.144 + i * 0.04
+      // Give crossing leads separate depth lanes and leave CHECK unobstructed.
+      const z = 0.144 + i * 0.049
+      const sag = Math.max(i, j) === 2 ? .035 : .083
       const curve = new T.CatmullRomCurve3(
         [
           [-0.29, row(i), 0.1],
           [-0.245, row(i) - 0.023, z],
-          [0, (row(i) + row(j)) / 2 - 0.084, z + 0.036],
+          [0, (row(i) + row(j)) / 2 - sag, z + 0.036],
           [0.245, row(j) - 0.023, z],
           [0.29, row(j), 0.1],
         ].map((v) => new T.Vector3(...v)),
@@ -72,6 +75,7 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
   ]) {
     const k = group(scope, x, -0.277, 0)
     k.userData.id = id
+    k.userData.fixedChildren = true
     cyl(k, 0, 0, 0.028, 0.132, 0.045, nickel, id, true)
     cyl(k, 0, 0, 0.078, 0.11, 0.08, black, id, true)
     for (let i = 0; i < 30; i++) {
@@ -94,7 +98,7 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
     knobs.push(k)
   }
   const crt = texture(768, 270, () => {})
-  box(scope, 0, 0.116, 0.018, 1.288, 0.476, 0.04, black)
+  soften(box(scope, 0, 0.116, 0.018, 1.288, 0.476, 0.04, black), .016)
   box(scope, 0, 0.116, 0.045, 1.24, 0.434, 0.012, new T.MeshBasicMaterial({ map: crt }))
   let last = ''
   return (dt) => {

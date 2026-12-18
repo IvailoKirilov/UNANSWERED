@@ -16,29 +16,31 @@
 <header><span id="date"></span><span id="bag"><kbd>I</kbd> Field log</span></header>
 <div id="instrument" hidden><span id="tag"></span><strong id="instrumentName"></strong><small id="operation"></small><div class="meter" id="meter"></div></div>
 <div id="aim"></div><div id="prompt"></div>
-<div id="notice"></div>
-<footer><span id="goal"></span><span id="help"></span></footer>
+<div id="notice" role="status"></div>
+<footer><div class="duty"><small>Current duty</small><span id="goal"></span></div><span id="help"></span></footer>
 </section>
 <main id="menu">
 <div class="margin">
-<div class="service"><svg><use href="#mast"/></svg><div>Forest Relay Service<small>Communications division</small></div></div>
-<div class="station">STN &nbsp;<b>06</b></div>
+<div class="service"><svg><use href="#mast"/></svg><div>Forest Relay Service<small>Emergency communications</small></div></div>
+<div class="station">Station <b>06</b></div>
 </div>
 <section class="titlepage">
 <div class="slug" id="slug">Night shift &nbsp; / &nbsp; 22 NOV 1991</div>
 <h1>UNANSWERED</h1>
-<p id="intro">Your first night at Relay 06. The previous operator resigned. Management says every call has been answered.</p>
+<p id="intro">The last operator resigned. His tapes are still here. Somewhere beyond the tree line, a caller is waiting.</p>
 <div class="actions"><button id="start" disabled>Loading</button><button id="restart" hidden>Restart shift</button></div>
 <details><summary>Controls &amp; settings</summary>
 <div class="setup">
 <div class="row"><b>Operator setup</b><button id="done">Close ×</button></div>
-<div class="keys"><div><kbd>WASD</kbd> Move</div><div><kbd>Shift</kbd> Hurry</div><div><kbd>Mouse</kbd> Look</div><div><kbd>Click</kbd> Inspect / use</div><div><kbd>Q</kbd> Back</div><div><kbd>Wheel</kbd> Tune</div><div><kbd>F</kbd> Safety</div><div><kbd>I</kbd> Field log</div><div><kbd>Esc</kbd> Pause</div><div><kbd>P</kbd> Pause / retry lock</div></div>
+<div class="keys"><div><kbd>WASD</kbd> Move</div><div><kbd>Shift</kbd> Hurry</div><div><kbd>Mouse</kbd> Look</div><div><kbd>E / Click</kbd> Use</div><div><kbd>Q</kbd> Back</div><div><kbd>Wheel / [ ]</kbd> Tune</div><div><kbd>F</kbd> Safety</div><div><kbd>I</kbd> Field log</div><div><kbd>Esc</kbd> Pause</div><div><kbd>Space</kbd> Slow walk</div></div>
 <label>Look speed<input type="range" min="2" max="22" value="10" id="speed"></label>
+<label>Vertical field of view<select id="fov"><option value="56">56°</option><option value="64" selected>64°</option><option value="72">72°</option><option value="80">80°</option></select></label>
+<label>Head motion<input type="range" min="0" max="100" value="60" id="motion"></label>
 <label>Sound<input type="range" min="0" max="100" value="48" id="sound"></label>
 <label>Rendering<select id="quality"><option value="1" selected>High</option><option value="0.75">Balanced</option><option value="0.55">Performance</option></select></label>
 </div></details>
 </section>
-<div class="foot"><span id="serviceStatus">Standby</span><div class="scale"></div><span id="timecode">23:40:00 &nbsp; SP</span></div>
+<div class="foot"><span id="serviceStatus">Standby</span><svg class="signal" viewBox="0 0 760 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18H760" stroke="currentColor" opacity=".3"/><path fill="none" stroke="currentColor" d="M0 18L1 18L3 18L5 18L7 18L9 18L11 18L13 18L15 18L17 18L19 18L21 18L23 18L25 18L27 18L29 18L31 20L33 15L35 16L37 24L39 17L41 14L43 19L45 16L47 26L49 18L51 3L53 26L55 29L57 9L59 17L61 17L63 19L65 27L67 10L69 12L71 27L73 18L75 15L77 18L79 17L81 20L83 19L85 16L87 18L89 19L91 18L93 18L95 18L97 18L99 18L101 18L103 18L105 18L107 18L109 18L111 18L113 18L115 18L117 18L119 18L121 18L123 18L125 18L127 18L129 18L131 18L133 18L135 18L137 17L139 19L141 19L143 16L145 18L147 17L149 20L151 24L153 10L155 13L157 30L159 17L161 13L163 18L165 14L167 29L169 20L171 2L173 23L175 27L177 13L179 17L181 16L183 19L185 23L187 15L189 15L191 21L193 18L195 17L197 18L199 18L201 18L203 18L205 18L207 18L209 18L211 18L213 18L215 18L217 18L219 18L221 18L223 18L225 18L227 18L229 18L231 18L233 18L235 18L237 18L239 18L241 18L243 18L245 18L247 18L249 18L251 17L253 21L255 18L257 12L259 22L261 22L263 15L265 18L267 13L269 21L271 30L273 6L275 11L277 31L279 18L281 15L283 16L285 13L287 27L289 21L291 8L293 20L295 22L297 17L299 18L301 17L303 18L305 20L307 17L309 17L311 18L313 18L315 18L317 18L319 18L321 18L323 18L325 18L327 18L329 18L331 18L333 18L335 18L337 18L339 18L341 18L343 18L345 18L347 18L349 18L351 18L353 18L355 18L357 19L359 16L361 17L363 21L365 18L367 18L369 16L371 15L373 27L375 18L377 5L379 24L381 24L383 15L385 19L387 9L389 21L391 32L393 8L395 11L397 27L399 18L401 18L403 17L405 14L407 22L409 19L411 15L413 18L415 19L417 18L419 18L421 18L423 18L425 18L427 18L429 18L431 18L433 18L435 18L437 18L439 18L441 18L443 18L445 18L447 18L449 18L451 18L453 18L455 18L457 18L459 18L461 18L463 18L465 18L467 18L469 18L471 18L473 16L475 20L477 23L479 12L481 15L483 24L485 18L487 20L489 14L491 11L493 32L495 20L497 3L499 23L501 23L503 17L505 20L507 10L509 19L511 28L513 13L515 14L517 21L519 18L521 18L523 18L525 17L527 19L529 18L531 17L533 18L535 18L537 18L539 18L541 18L543 18L545 18L547 18L549 18L551 18L553 18L555 18L557 18L559 18L561 18L563 18L565 18L567 18L569 18L571 18L573 18L575 18L577 18L579 20L581 18L583 15L585 20L587 19L589 19L591 19L593 10L595 21L597 29L599 8L601 13L603 25L605 18L607 22L609 13L611 8L613 32L615 21L617 7L619 20L621 20L623 19L625 20L627 14L629 18L631 22L633 17L635 17L637 19L639 18L641 18L643 18L645 18L647 18L649 18L651 18L653 18L655 18L657 18L659 18L661 18L663 18L665 18L667 18L669 18L671 18L673 18L675 18L677 18L679 18L681 18L683 18L685 17L687 18L689 19L691 18L693 19L695 16L697 15L699 25L701 18L703 11L705 21L707 19L709 21L711 21L713 5L715 22L717 33L719 8L721 12L723 23L725 18L727 24L729 14L731 11L733 26L735 20L737 13L739 18L741 18L743 18L745 19L747 17L749 18L751 19L753 18L755 18L757 18L759 18"/></svg><span id="timecode">23:40:00 &nbsp; SP</span></div>
 </main>
 <dialog id="log" aria-labelledby="book">
 <div class="binder">

@@ -315,30 +315,4 @@ export function setDressing({
       bevel(scene, x, 2.926, side * 0.138, 1.435, 0.094, 0.019, steel)
     }
   }
-  // Workstation lighting gels and airborne dust in the cross-light.
-  const flecks = []
-  for (let i = 0; i < 375; i++)
-    flecks.push(rand() * 6 - 3, rand() * 2.2 + 0.67, -3.27 + rand() * 2.86)
-  const cloud = new T.BufferGeometry()
-  cloud.setAttribute('position', new T.Float32BufferAttribute(flecks, 3))
-  const dust = new T.Points(
-    cloud,
-    new T.PointsMaterial({
-      color: 0xc9e7ea,
-      transparent: true,
-      opacity: 0.062,
-      size: 0.004,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-    }),
-  )
-  dust.raycast = () => {}
-  scene.add(dust)
-  return (t) => {
-    dust.position.set(
-      0.094 * Math.sin(t * 0.32),
-      0.139 * Math.sin(t * 0.21),
-      0.08 * Math.sin(t * 0.22),
-    )
-  }
 }

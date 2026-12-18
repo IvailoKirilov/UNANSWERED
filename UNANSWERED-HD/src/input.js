@@ -10,7 +10,7 @@ export function bind(game) {
     locking = false
   function clear() {
     keys.clear()
-    game.cancel()
+    game.resetInput()
   }
   function pause() {
     clear()
@@ -50,7 +50,7 @@ export function bind(game) {
   }
   $('start').addEventListener('click', start)
   $('restart').addEventListener('click', () => location.reload())
-  $('speed').addEventListener('input', (event) => (game.speed = event.target.value * 0.00021))
+  $('speed').addEventListener('input', (event) => (game.speed = event.target.value * 0.000175))
   $('sound').addEventListener('input', (event) => audio(event.target.value))
   $('sound').addEventListener('change', () => tone(500))
   document.addEventListener('pointerlockerror', unlocked)
@@ -59,6 +59,7 @@ export function bind(game) {
     clear()
     if (document.pointerLockElement === canvas) {
       fallback = game.free = false
+      if (!game.focus) game.cursor(innerWidth / 2, innerHeight / 2)
       if (!game.running || log.open) document.exitPointerLock()
     } else if (!log.open && !fallback) pause()
   })
@@ -139,48 +140,52 @@ export function bind(game) {
       pause()
       return
     }
+    if (event.code === 'KeyE') game.press()
+    if (game.focus && ['BracketLeft', 'BracketRight'].includes(event.code))
+      game.use(event.code === 'BracketLeft' ? -1 : 1)
     if (event.code === 'KeyQ') game.back()
     keys.add(event.code) // WASD is sampled per frame. F must still be held at activation.
   })
   window.addEventListener('keyup', (event) => {
     keys.delete(event.code)
-    if (event.code === 'KeyF') game.cancel()
+    if (event.code === 'KeyF' || event.code === 'KeyE') game.cancel()
   })
   // Relative input remains unbounded under Pointer Lock. Embedded viewers can deny it.
   canvas.addEventListener('mousemove', (event) => {
     if (!active()) return
     if (document.pointerLockElement === canvas) game.look(event.movementX, event.movementY)
     else if (fallback) {
-      if (game.focus) game.cursor(event.clientX, event.clientY)
-      else game.edge(event.clientX, event.clientY)
+      game.cursor(event.clientX, event.clientY)
+      if (!game.focus) game.edge(event.clientX, event.clientY)
     }
   })
   // Pointer down starts a sustained transmission. Release or cancellation aborts it.
   canvas.addEventListener('pointerdown', (event) => {
     if (!active() || event.button !== 0) return
-    if (fallback && game.focus) game.cursor(event.clientX, event.clientY)
+    if (fallback) game.cursor(event.clientX, event.clientY)
     game.press()
   })
   window.addEventListener('pointerup', () => {
     game.cancel()
   })
   canvas.addEventListener('pointercancel', clear)
-  canvas.addEventListener('click', () => {
-    if (active()) game.use()
-  })
   canvas.addEventListener('contextmenu', (event) => {
     event.preventDefault()
     if (active()) game.back()
   })
+  let lastWheel = -Infinity
   canvas.addEventListener(
     'wheel',
     (event) => {
       if (!active() || !game.focus) return
       event.preventDefault() // The wheel turns a 3D dial without scrolling the document.
-      if (event.deltaY) game.use(Math.sign(event.deltaY))
+      if (!event.deltaY || event.timeStamp - lastWheel < 65) return
+      lastWheel = event.timeStamp
+      game.use(Math.sign(event.deltaY))
     },
     { passive: false },
   )
+  $('fov').addEventListener('change', game.resize)
   $('quality').addEventListener('change', game.resize)
   return pause
 }

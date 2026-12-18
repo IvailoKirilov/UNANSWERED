@@ -1,3 +1,4 @@
+import { resolveBody, resolveLocker } from './motion.js'
 import { equipment } from './interface.js'
 import { optics } from './optics.js'
 import { captureRoom, loadStation } from './hd.js'
@@ -22,6 +23,9 @@ const $ = (id) => document.getElementById(id)
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(64, 1, 0.025, 40)
 const renderer = new T.WebGLRenderer({ canvas: $('world'), antialias: false })
+// Draw close opaque equipment before the walls and the forest behind it.
+renderer.setOpaqueSort((a,b) => a.groupOrder-b.groupOrder || a.renderOrder-b.renderOrder ||
+  a.z-b.z || a.material.id-b.material.id || a.id-b.id)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
 scene.background = new T.Color(0x051010)
@@ -37,6 +41,10 @@ await loadStation(
 })
 const state = newGame(),
   world = room(scene, state)
+// Reject rays outside the local bounds before testing detailed meshes triangle by triangle.
+scene.traverse((object) => {
+  if (object.isMesh && !object.geometry.boundingBox) object.geometry.computeBoundingBox()
+})
 const ray = new T.Raycaster(),
   mouse = new T.Vector2(),
   keys = new Set()
@@ -59,12 +67,18 @@ function shiftView() {
   velocity.setScalar(0)
   edge.setScalar(0)
 }
+function resetInput() {
+  hold = 0
+  edge.setScalar(0)
+  velocity.setScalar(0)
+}
 const game = {
+  resetInput,
   edge: (x, y) => edge.set((x / innerWidth) * 2 - 1, (y / innerHeight) * 2 - 1),
   running: false,
   state,
   keys,
-  speed: 0.0021,
+  speed: 0.00175,
   focus: null,
   busy: false,
   free: false,
@@ -84,6 +98,7 @@ scene.add(bounce)
 const lens = optics(renderer, scene, camera)
 const pause = bind(game)
 function resize() {
+  camera.fov = Number($('fov').value)
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   renderer.setPixelRatio(
@@ -91,7 +106,7 @@ function resize() {
       Number($('quality').value),
   )
   renderer.setSize(innerWidth, innerHeight, false)
-  lens.resize()
+  lens.resize(Number($('quality').value))
 }
 resize()
 const grain = document.createElement('canvas')
@@ -109,7 +124,7 @@ function say(message) {
 function back() {
   if (game.focus) shiftView()
   game.focus = null
-  mouse.set(0, 0)
+  if (!game.free) mouse.set(0, 0)
   hold = 0
 }
 function look(dx, dy) {
@@ -127,8 +142,8 @@ const names = {
   toolbox: 'Search toolbox',
   scope: 'Phase monitor',
   patch: 'Patch bay',
-  freq: 'Rate  /  Click or wheel',
-  phase: 'Phase  /  Click or wheel',
+  freq: 'Rate',
+  phase: 'Phase',
   lock: 'Lock carrier',
   check: 'Test wiring',
   drawer: 'Desk drawer',
@@ -149,14 +164,14 @@ const names = {
   radio: 'Transceiver',
   socket: 'Fit ceramic fuse',
   test: 'F + click  /  Test bus',
-  tune: 'Wheel  /  Tune',
+  tune: 'Tune channel',
   listen: 'Listen',
   file: 'File as static',
   send: 'F + hold click  /  Send',
   key: 'Insert override',
   link: 'Link route',
-  hour: 'Click or wheel  /  Hour',
-  minute: 'Click or wheel  /  Minute',
+  hour: 'Hour',
+  minute: 'Minute',
   release: 'F + click  /  Release',
   short: 'Short pulse',
   long: 'Long pulse',
@@ -183,11 +198,39 @@ function label(id) {
   return names[id] || ''
 }
 // Test the nearest surface of the entire room. A solid lid blocks everything behind it.
-function target() {
+function target(refresh = false) {
+  if (blend || game.busy) return
   camera.updateMatrixWorld()
-  ray.setFromCamera(mouse, camera)
-  ray.far = game.focus ? 4 : 2.55
-  const hit = ray.intersectObjects(scene.children, true).find((hit) => {
+  ray.far = game.focus ? Math.max(4, 3 / camera.aspect) : 2.85
+  if (!refresh && cached.panel === game.focus && cached.point.equals(mouse) &&
+      cached.view.equals(camera.matrixWorld) && cached.projection.equals(camera.projectionMatrix) &&
+      elapsed - cached.time < .05) return cached.id
+  const id = probe()
+  cached.view.copy(camera.matrixWorld)
+  cached.projection.copy(camera.projectionMatrix)
+  cached.panel = game.focus
+  cached.point.copy(mouse)
+  cached.time = elapsed
+  cached.id = id
+  return id
+}
+const cached = { point: new T.Vector2(), view: new T.Matrix4(), projection: new T.Matrix4() }
+function probe() {
+  const exact = pick(mouse)
+  if (exact || !game.focus) return exact
+  // Probe a small screen-space margin for recessed switches. Each ray still tests occlusion.
+  const radius = Math.min(7, innerHeight * 0.008)
+  for (const [x, y] of offsets) {
+    sample.set(mouse.x + 2*x*radius/innerWidth, mouse.y + 2*y*radius/innerHeight)
+    const nearby = pick(sample)
+    if (nearby) return nearby
+  }
+}
+const offsets = [[0,1],[0,-1],[1,0],[-1,0]]
+const sample = new T.Vector2()
+function pick(point) {
+  ray.setFromCamera(point, camera)
+  const hit = ray.intersectObjects(game.focus ? [world.panels[game.focus]] : scene.children, true).find((hit) => {
     for (let o = hit.object; o; o = o.parent) if (!o.visible) return false
     return true
   })
@@ -201,7 +244,9 @@ function target() {
   return panel || id
 }
 function press() {
-  if (target() !== 'send') return
+  const id = target(true)
+  if (!id) return
+  if (id !== 'send') return use(undefined, id)
   if (state.past) {
     say(
       state.past === 3
@@ -213,22 +258,20 @@ function press() {
   if (keys.has('KeyF') && state.armed && state.channel === 6 && state.stage === 10) hold = 0.001
   else say('Listen on the linked rescue channel, then hold F and SEND together.')
 }
-function use(delta) {
-  const id = target()
+function use(delta, id = target(true)) {
   if (blend) return
   if (!id || id === 'send' || (delta && !['tune', 'hour', 'minute', 'freq', 'phase'].includes(id)))
     return
-  if (id === 'tune' && !delta) {
-    say('Turn the dial with the mouse wheel.')
-    return
-  }
   if (world.panels[id] && !(id === 'clock' && state.past === 3 && state.buried)) {
     shiftView()
+    notice = 0
+    $('notice').textContent = ''
     game.focus = id
-    mouse.set(0, 0)
+    if (!game.free) mouse.set(0, 0)
     tone(175)
     return
   }
+  cached.time = -Infinity
   const past = state.past
   if (id === 'tv' && !past && tape(state)) {
     begin(true)
@@ -354,32 +397,22 @@ function walk(dt) {
   const wish = new T.Vector3(axis('KeyD', 'KeyA'), 0, axis('KeyS', 'KeyW'))
     .normalize()
     .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
-  wish.multiplyScalar(keys.has('ShiftLeft') || keys.has('ShiftRight') ? 3.12 : 2.08)
-  velocity.lerp(wish, 1 - Math.exp(-(wish.lengthSq() ? 16 : 25) * dt))
+  const hurry = keys.has('ShiftLeft') || keys.has('ShiftRight')
+  const precise = keys.has('Space')
+  wish.multiplyScalar(precise ? 0.85 : hurry ? 3.05 : 1.88)
+  velocity.lerp(wish, 1 - Math.exp(-(wish.lengthSq() ? 21 : 36) * dt))
   const old = player.clone()
   const bounds = [...world.colliders]
   if (!state.past) {
     bounds.push([-2.78, -1.53, -2.36, -3.5 + world.drawer.position.z + 0.055])
-    if (state.cabinet) bounds.push([-0.98, -0.61, 1.64, 2.95])
+    if (state.archive) bounds.push([2.24, 3.46, 2.46, 2.86])
   }
   // Substep a circular body. Resolve only the normal component, preserving sliding at corners.
   const steps = Math.ceil(dt / 0.012)
   for (let i = 0; i < steps; i++) {
     player.addScaledVector(velocity, dt / steps)
-    player.x = T.MathUtils.clamp(player.x, -3.57, 3.57)
-    player.z = T.MathUtils.clamp(player.z, -3.05, 3.05)
-    for (const [a, b, c, d] of bounds) {
-      const dx = player.x - T.MathUtils.clamp(player.x, a, b),
-        dz = player.z - T.MathUtils.clamp(player.z, c, d)
-      const dist = Math.hypot(dx, dz)
-      if (dist >= 0.255) continue
-      if (dist < 0.00001) {
-        player.x = player.x < (a + b) / 2 ? a - 0.255 : b + 0.255
-        continue
-      }
-      player.x += dx * (0.255 / dist - 1)
-      player.z += dz * (0.255 / dist - 1)
-    }
+    resolveLocker(player, world.lid.rotation.y)
+    resolveBody(player, bounds)
   }
   const distance = old.distanceTo(player)
   stride += distance
@@ -390,18 +423,27 @@ function walk(dt) {
     if (state.past === 4 || state.denials) contact(-side * 0.91, 0.31, 0.043)
   }
   camera.position.copy(player)
-  camera.position.y += Math.sin(stride * 8.976) * 0.011 * step
+  const sway = step * Number($('motion').value) / 100
+  camera.position.y += Math.sin(stride * 8.976) * 0.009 * sway
+  const lateral = Math.sin(stride * 4.488) * 0.009 * sway
+  camera.position.x += lateral * Math.cos(yaw)
+  camera.position.z -= lateral * Math.sin(yaw)
   camera.rotation.set(pitch, yaw, 0, 'YXZ')
 }
 function inspect() {
   const g = world.panels[game.focus]
-  const dist = g.userData.distance * Math.max(1, 1.1 / camera.aspect)
+  const dist = g.userData.distance * Math.max(1, 1.1 / camera.aspect) *
+    (Math.tan(32 * Math.PI / 180) / Math.tan(camera.fov * Math.PI / 360))
   camera.position.copy(g.localToWorld(new T.Vector3(0, 0, dist)))
   g.getWorldQuaternion(camera.quaternion)
 }
+function setText(id, text) {
+  const node = $(id)
+  if (node.textContent !== text) node.textContent = text
+}
 function hud(dt) {
   equipment(game.busy ? null : game.focus, state)
-  const id = game.busy ? null : target()
+  const id = target()
   if (hold) {
     if (id !== 'send' || !keys.has('KeyF')) hold = 0
     else if ((hold += dt) >= 2) {
@@ -410,27 +452,28 @@ function hud(dt) {
       tone(760, 1)
     }
   }
-  $('date').textContent =
-    (state.past ? '● PLAY 0' + state.past : '06  /  LIVE') + '    ' + dates[state.past]
-  $('goal').textContent = objective(state)
-  $('help').textContent = game.focus
-    ? 'Q  /  BACK     I  /  LOG'
-    : game.free
-      ? 'EDGE LOOK   /   P RETRY'
-      : 'WASD   /   CLICK USE   /   ESC PAUSE'
-  $('prompt').textContent = hold ? 'SENDING   ' + Math.floor(hold * 50) + '%' : label(id)
-  $('prompt').style.top = game.focus ? '87%' : '82%'
-  $('aim').className = id ? 'hot' : ''
+  setText('date',
+    (state.past ? '● PLAY 0' + state.past : '06  /  LIVE') + '    ' + dates[state.past])
+  setText('goal', objective(state))
+  setText('help', game.focus ? 'Q  Back' : game.free ? 'Edge look   ·   P  Pause' : 'Shift  Hurry   ·   P  Pause')
+  const dial = ['tune', 'hour', 'minute', 'freq', 'phase'].includes(id)
+  const prompt = $('prompt')
+  setText('prompt', hold ? 'Transmitting   ' + Math.floor(hold * 50) + '%' : label(id))
+  const key = dial ? 'E / Scroll' : ['test','release','send'].includes(id) ? '' : 'E'
+  if (prompt.dataset.key !== key) prompt.dataset.key = key
+  prompt.style.setProperty('--sent', hold * 50 + '%')
+  $('hud').classList.toggle('inspecting', !!game.focus)
+  $('aim').classList.toggle('hot', !!id)
   $('aim').style.left = 50 + mouse.x * 50 + '%'
   $('aim').style.top = 50 - mouse.y * 50 + '%'
-  if (elapsed > notice) $('notice').textContent = ''
+  if (elapsed > notice && $('notice').textContent) $('notice').textContent = ''
 }
 let shiftTime = 0
 let last = performance.now(),
   nextCall = 24
 function frame(now) {
-  if (game.running) shiftTime += (now - last) / 1000
-  const dt = Math.min(0.06, (now - last) / 1000)
+  if (game.running && !$('log').open) shiftTime += Math.max(0, now - last) / 1000
+  const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.1)
   last = now
   if (!started && !game.running) {
     camera.position.set(0.22, 1.457, -0.94)
@@ -451,6 +494,8 @@ function frame(now) {
     nextCall = elapsed + (state.past === 4 ? 13 : 34)
   }
   world.animate(dt, elapsed, transition?.enter ? Math.min(1, transition.time * 1.7) : 0, won)
+  // Update once for both interaction and rendering, including during tape playback.
+  scene.updateMatrixWorld()
   if (game.running) {
     if (!started) {
       started = true
@@ -458,21 +503,28 @@ function frame(now) {
     }
     if (transition) transport(dt)
     else {
-      if (game.focus) inspect()
+      if (game.focus) {
+        inspect()
+        look((+keys.has('ArrowRight') - +keys.has('ArrowLeft')) * dt * 550,
+          (+keys.has('ArrowDown') - +keys.has('ArrowUp')) * dt * 550)
+      }
       else walk(dt)
       if (blend) {
-        const t = T.MathUtils.smoothstep((blend.t += dt), 0, 0.24)
+        const t = T.MathUtils.smoothstep((blend.t += dt), 0, 0.29)
         camera.position.lerp(blend.from, 1 - t)
         camera.quaternion.slerp(blend.q, 1 - t)
         if (t >= 1) blend = null
       }
-      scene.updateMatrixWorld()
       $('snow').style.opacity = state.past ? 0.076 : 0.004
     }
     hud(dt)
   }
-  if (startButton.disabled) captureRoom(renderer, scene)
+  if (startButton.disabled) {
+    captureRoom(renderer, scene)
+    scene.matrixWorldAutoUpdate = false
+  }
   bounce.position.set(-0.33, 0.32, -0.05).applyQuaternion(camera.quaternion).add(camera.position)
+  bounce.updateMatrixWorld()
   bounce.intensity = T.MathUtils.damp(
     bounce.intensity,
     game.focus && !transition ? (game.focus === 'editor' ? 0.29 : 1.04) : 0,

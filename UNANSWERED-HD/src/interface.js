@@ -5,7 +5,7 @@ const panels = {
   radio: [
     'RX–8',
     'Transceiver',
-    'Wheel over the tuning dial. Press LISTEN to monitor the selected channel.',
+    'Click or scroll on the dial. Press LISTEN to monitor the selected channel.',
     (s) =>
       'CH ' +
       channels[s.channel] +

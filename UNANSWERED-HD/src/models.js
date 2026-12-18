@@ -35,6 +35,7 @@ export function dressStation({
   third,
   fuse,
   mark,
+  nodes,
   coords,
   switches,
   parts,
@@ -176,11 +177,22 @@ export function dressStation({
   // Paper clips and pencil, coffee bands, desk edge and tape library.
   block(sheet, 0, 0.012, -0.232, 0.189, 0.018, 0.039, 0x444940)
   block(sheet, 0, 0.024, -0.233, 0.111, 0.012, 0.02, chrome)
-  const pencil = group(N, -1.808, 0.925, 0.934, -0.32)
-  block(pencil, 0, 0, 0, 0.021, 0.02, 0.307, 0xd78c27)
-  block(pencil, 0, 0, 0.151, 0.023, 0.022, 0.044, 0x933727)
-  cap(pencil, 0, 0, 0.121, 0.014, 0.027, chrome)
-  for (const y of [1.046, 1.068, 1.119]) cone(N, -1.23, y, 0.98, 0.09, 0.09, 0.011, enamel)
+  const pencil = group(N, -1.78, .926, .93, -.32)
+  function pencilSection(z, length, front, rear, color, sides = 6) {
+    const piece = block(pencil, 0, 0, z, 1, 1, 1, color)
+    piece.geometry = new T.CylinderGeometry(front, rear, length, sides)
+    piece.rotation.x = pi / 2
+  }
+  pencilSection(0, .262, .011, .011, 0xd78c27)
+  pencilSection(-.147, .032, .011, .002, 0xe9ba88)
+  pencilSection(-.166, .006, .002, .0003, black)
+  pencilSection(.142, .022, .0115, .0115, chrome, 24)
+  pencilSection(.161, .016, .01, .01, 0x933727, 24)
+  for (const y of [1.046, 1.068, 1.119]) {
+    const stripe = block(N, -1.23, y, .98, 1, 1, 1, enamel)
+    const radius = .085 + (y - .932) * .004 / .191 + .0005
+    stripe.geometry = new T.CylinderGeometry(radius, radius, .009, 64, 1, true)
+  }
   for (const g of [first, second, third]) {
     for (const a of sides) {
       cone(g, a * 0.118, 0.045, 0, 0.039, 0.039, 0.005, black)
@@ -194,7 +206,7 @@ export function dressStation({
     [1.63, 0.664, 1.58, 0.92],
     [-0.44, 0.84, 1.74, 0.7],
     [-1.23, 0.98, 0.385, 0.331],
-    [-1.58, 0.17, 0.29, 0.13],
+    [-1.26, 0.425, 0.43, 0.43],
     [0.715, 0.805, 0.98, 0.57],
     [2.55, 0.721, 1.11, 0.81],
   ])
@@ -339,7 +351,7 @@ export function dressStation({
   const LEDs = []
   coords.forEach(([x, y], i) => {
     ring(map, x, y, 0.036, 0.088, 0.012, brass)
-    LEDs[i] = cyl(map, x, y, 0.094, 0.035, 0.008, green, 'node' + i, true)
+    LEDs[i] = cyl(nodes[i], 0, 0, 0.046, 0.035, 0.008, green, 'node' + i, true)
   })
   ring(map, -0.66, -0.49, 0.082, 0.086, 0.009, brass)
   // Drive status lights and archive hardware.
@@ -377,10 +389,18 @@ export function dressStation({
   cap(fan, 0, 0, 0.16, 0.089, 0.056, chrome)
   // Utility coat and the ticket in its breast pocket.
   block(S, 0.281, 2.435, 0.119, 0.768, 0.095, 0.102, leather)
-  bar(S, [0.26, 2.441, 0.14], [0.26, 2.352, 0.281], 0.018, brass)
+  // A turned peg carries the wire hook of a wooden hanger.
+  cap(S, .26, 2.431, .241, .019, .155, brass)
+  cap(S, .26, 2.431, .322, .03, .014, brass)
+  for (const a of sides) {
+    cap(S, .281 + a*.33, 2.435, .173, .01, .008, brass)
+    bar(coat,[0,.477,.047],[a*.211,.353,.047],.019,leather)
+  }
+  wire(coat, [[0,.46,.047],[0,.618,.047],[.038,.691,.047],
+    [.018,.722,.047],[-.021,.72,.047],[-.04,.677,.047]], .006, brass)
   // Rings of vertices follow the shoulders, waist and hem of the hanging jacket.
   const fabric = texture(1024, 1024, (c) => {
-    c.fillStyle = '#594d33'
+    c.fillStyle = '#716449'
     c.fillRect(0, 0, 1024, 1024)
     for (let i = 0; i < 1024; i += 3) {
       c.fillStyle = '#160f0952'
@@ -392,19 +412,17 @@ export function dressStation({
       c.fillStyle = i % 2 ? '#ffebc423' : '#0e0a072b'
       c.fillRect(Math.random() * 1024, Math.random() * 1024, 1 + Math.random() * 5, 1.9)
     }
-    for (const x of [259, 490, 536, 768]) {
-      c.fillStyle = '#261b1055'
-      c.fillRect(x, 0, 7, 1024)
-      for (let y = 0; y < 1024; y += 8) {
-        c.fillStyle = '#e3c18d85'
-        c.fillRect(x + 6, y, 1.6, 4)
-      }
+    // Diagonal twill, with a little fading at the high points of the weave.
+    c.strokeStyle = '#e4d7ba22'
+    c.lineWidth = 1.4
+    c.beginPath()
+    for (let i=-1024; i<1024; i+=6) {
+      c.moveTo(i,0)
+      c.lineTo(i+1024,1024)
     }
-    for (const y of [970, 984, 188]) {
-      c.fillStyle = '#211c15aa'
-      c.fillRect(0, y, 1024, 4)
-    }
+    c.stroke()
   })
+  fabric.anisotropy = 8
   const cloth = new T.MeshPhysicalMaterial({
     map: fabric,
     bumpMap: fabric,
@@ -414,96 +432,111 @@ export function dressStation({
     sheenColor: 0xb69970,
     side: T.DoubleSide,
   })
-  function drape(side) {
-    const geometry = new T.PlaneGeometry(1, 1, 112, 96)
-    const v = geometry.attributes.position
-    for (let i = 0; i < v.count; i++) {
-      const t = 0.5 - v.getY(i),
-        a = 2 * pi * v.getX(i)
-      const crease =
-        (0.009 * Math.cos(8 * a + 3 * t) +
-          0.006 * Math.sin(13 * a + 5 * t) +
-          0.006 * Math.cos(19 * a + t)) *
-        (0.36 + t)
-      const x =
-        side * (0.157 + 0.153 * Math.pow(t, 0.63) + 0.037 * Math.sin(t * 3.3)) +
-        side * 0.018 * Math.sin(t * 5)
-      const y = side ? 0.456 - 0.881 * t + 0.02 * side : 0.57 - 1.11 * t
-      const w = side
-        ? 0.093 - 0.033 * t + 0.01 * Math.sin(42 * t + 2 * a) * Math.sin(t * pi) ** 4
-        : 0.231 +
-          0.045 * t -
-          0.121 * Math.exp(-t * 18) -
-          0.028 * Math.exp(-((t - 0.495) ** 2) / 0.027)
-      const r = w * (1 - 0.98 * Math.exp(-t * 54)) + crease
-      v.setXYZ(
-        i,
-        x + r * Math.sin(a),
-        y + 0.023 * Math.cos(a * 4 + t * 3) * t + 0.012 * Math.sin(3 * a) * t,
-        Math.cos(a) * (side ? r : 0.135 + crease) +
-          0.01 * Math.sin(t * 19 + a * 2) +
-          (side ? 0.068 * t : 0),
-      )
+  // Cut all pieces from the same material. Each flap and seam follows the
+  // underlying cloth so that it stays attached when seen from the side.
+  const pieces = []
+  function fabricPanel(cols, rows, point, tint = 0xffffff) {
+    const geo = new T.PlaneGeometry(1,1,cols,rows)
+    const {position,uv} = geo.attributes
+    const colors = new Float32Array(position.count*3)
+    const dye = new T.Color(tint)
+    for (let i=0; i<position.count; i++) {
+      const u = uv.getX(i), t = 1-uv.getY(i)
+      const [x,y,z] = point(u,t)
+      position.setXYZ(i,x,y,z)
+      dye.toArray(colors,3*i)
     }
-    geometry.computeVertexNormals()
-    coat.add(new T.Mesh(geometry, cloth))
+    geo.setAttribute('color',new T.BufferAttribute(colors,3))
+    geo.computeVertexNormals()
+    pieces.push(geo)
   }
-  drape(0)
-  function patch(side, top, bottom, w, x, z, collar = false) {
-    const geom = new T.PlaneGeometry(1, 1, 32, 28),
-      v = geom.attributes.position
-    for (let j = 0; j < v.count; j++) {
-      const u = v.getX(j),
-        t = 0.5 - v.getY(j)
-      const px = side * (x + (collar ? 0.108 * (1 - t) : 0) + u * w * (collar ? 1 - t * 0.58 : 1))
-      v.setXYZ(
-        j,
-        px,
-        top + (bottom - top) * t + (collar ? u * 0.113 * (1 - t) : 0.014 * Math.abs(u) * t),
-        z -
-          0.045 * (px / 0.236) ** 2 +
-          0.013 * Math.cos(4 * u) +
-          0.007 * Math.sin(t * 6 + u) +
-          (collar ? 0.033 * Math.sin(t * pi) : 0),
-      )
-    }
-    geom.computeVertexNormals()
-    coat.add(new T.Mesh(geom, cloth))
+  cloth.vertexColors = true
+  const bell = (v,width) => Math.exp(-((v/width)**2))
+  const widthAt = t => .237 - .126*Math.exp(-t*26) + .022*t
+    - .02*bell(t-.56,.14) + .013*bell(t-.17,.09)
+  function front(x,y) {
+    const t = Math.max(0, (.46-y)/.99)
+    const f = x/widthAt(t)
+    const seam = .019*bell(Math.abs(f)-.79,.1)
+    const folds = .012*Math.sin(32*x + t*4) + .008*Math.cos(53*x-2*t)
+    const gathers = .016*Math.sin(46*t+Math.abs(x)*19)*bell(t-.55,.13)
+    return (.139 + folds + gathers - seam)*Math.sqrt(Math.max(.02,1-f**4))
   }
+  const hem = x => -.519 + .016*Math.sin(x*22) - .013*Math.cos(x*46)
+  fabricPanel(96,72,(u,t)=>{
+    const a = 2*pi*(u-.5), x = widthAt(t)*Math.sin(a)
+    const y = .46 + (hem(x)-.46)*t - .037*Math.cos(a)*Math.exp(-t*21)
+    const z = front(x,y)
+    return [x,y,Math.cos(a)>0 ? z : -.69*z]
+  })
+  // Storm placket with edge binding and antique brass snaps.
+  fabricPanel(8,60,(u,t)=>{
+    const x = (u-.5)*.056 + .003*Math.sin(9*t)
+    const y = .315+(hem(x)-.315)*t
+    return [x,y,front(x,y)+.006+.004*Math.sin(pi*u)]
+  },0xddd8c9)
+  for (let i=0;i<6;i++) {
+    const y = .254-.139*i
+    cap(coat,0,y,front(0,y)+.012,.013,.008,brass)
+    cap(coat,0,y,front(0,y)+.017,.006,.003,leather)
+  }
+  // Standing collar and the dark lining visible at the neck.
+  fabricPanel(40,8,(u,t)=>{
+    const a = (u-.5)*pi
+    return [.118*Math.sin(a),.501-.133*t,-.078*Math.cos(a)+.045]
+  },0x847968)
   for (const a of sides) {
-    drape(a)
-    patch(a, 0.49, 0.249, 0.157, 0.025, 0.165, true)
-    patch(a, -0.117, -0.344, 0.155, 0.118, 0.165)
-    patch(a, -0.116, -0.185, 0.161, 0.118, 0.181)
-    patch(a, 0.14, 0.006, 0.136, 0.114, 0.168)
-    cap(coat, a * 0.118, -0.155, 0.187, 0.009, 0.009, brass)
-    cone(coat, a * 0.301, -0.396 + 0.02 * a, 0.067, 0.081, 0.075, 0.079, 0x423626)
-    wire(
-      coat,
-      [
-        [a * 0.012, 0.26, 0.159],
-        [a * 0.018, 0.033, 0.154],
-        [a * 0.023, -0.209, 0.151],
-        [a * 0.02, -0.527, 0.153],
-      ],
-      0.004,
-      0x332815,
-    )
+    const sleeve = (u,t,extra=0) => {
+      const angle = 2*pi*u
+      const roll = .009*Math.sin(52*t+2*angle)*bell(t-.6,.18)
+        + .006*Math.cos(83*t-angle)*bell(t-.86,.09)
+      const r = (.095-.036*t)*Math.min(1,Math.sqrt(t*7)) + roll + extra
+      const center = .185 + .142*(1-Math.exp(-5*t)) - .032*t**3
+      return [a*center + r*Math.sin(angle),
+        .411 - .845*t + .016*a - .023*Math.sin(angle)*a*Math.sin(t*pi),
+        .021 + .042*t + .033*bell(t-.55,.19) + r*Math.cos(angle)]
+    }
+    fabricPanel(44,56,sleeve)
+    fabricPanel(44,6,(u,t)=>sleeve(u,.91+t*.096,.005),0xb3aa94)
+    for (const t of [.914,.995]) {
+      const edge = Array.from({length:25},(_,j)=>sleeve(j/24,t,.006))
+      wire(coat,edge,.002,0x423e31)
+    }
+    const cuff = sleeve(0,.957,.008)
+    cap(coat,...cuff,.009,.006,brass)
+    fabricPanel(20,16,(u,t)=>{
+      const x = a*(.018 + .089*u + .04*t)
+      const y = .477 - .045*u - (.194-.084*u)*t
+      return [x,y,Math.max(front(x,y)+.007, .138 + .049*Math.sin(t*2.7+.37) - .024*u)]
+    },0xccc1aa)
+    const seam = Array.from({length:23},(_,i)=>{
+      const x = a*(.024+.003*Math.sin(i*.4)), y = .296+(hem(x)-.296)*i/22
+      return [x,y,front(x,y)+.008]
+    })
+    wire(coat,seam,.002,0x443928)
+    // Bellows pockets, shaped flaps and a visible fold down the centre.
+    for (const [top,h,w] of [[.155,.145,.143],[-.129,.224,.165]]) {
+      const patch = (u,t,flap) => {
+        const x = a*(.12 + (u-.5)*w*(flap ? 1.04 : 1-.08*t**6))
+        const y = top - t*(flap ? .047+.012*Math.sin(pi*u) : h) + .012*Math.abs(u-.5)*t
+        const pleat = .008*bell(u-.47,.071)
+        const z = front(x,y)+.005+(flap ? .028+.007*t : .015-pleat)*Math.sin(pi*u)**.38
+        return [x,y,z]
+      }
+      fabricPanel(18,16,(u,t)=>patch(u,t,false),0xe5e1d4)
+      fabricPanel(18,6,(u,t)=>patch(u,t,true),0xd6cbb5)
+      const edge = Array.from({length:17},(_,j)=>patch(j/16,.95,true))
+      wire(coat,edge,.0017,0x493d28)
+      cap(coat,...patch(.5,.62,true),.009,.008,brass)
+    }
   }
-  for (let i = 0; i < 6; i++) cap(coat, 0, 0.213 - 0.124 * i, 0.157, 0.011, 0.014, brass)
-  const ticket = label(
-    coat,
-    0.119,
-    0.162,
-    0.154,
-    0.106,
-    0.057,
-    '2   /   23 XI',
-    '#dac797',
-    '#352518',
-  )
-  ticket.rotation.z = -0.131
-  label(coat, -0.113, 0.162, 0.162, 0.125, 0.043, 'M. VALE', '#24271b', '#eadbbb')
+  coat.add(new T.Mesh(mergeGeometries(pieces),cloth))
+  const ticket = label(coat,.119,.182,front(.119,.182)+.013,.105,.061,'2   /   23 XI','#dac797','#352518')
+  ticket.rotation.z = -.1
+  const name = label(coat,-.114,.193,0,.131,.042,'M. VALE','#24271b','#eadbbb',null,20)
+  const pos = name.geometry.attributes.position
+  for (let i=0;i<pos.count;i++) pos.setZ(i,front(name.position.x+pos.getX(i),name.position.y+pos.getY(i))+.003)
+  name.geometry.computeVertexNormals()
   // Hinges, kick plates, lock and edge guards.
   for (const y of [0.237, 1.142, 2.014]) {
     cone(door, 0, y, 0.073, 0.035, 0.177 * 0.2, 0.182, chrome)
@@ -519,30 +552,11 @@ export function dressStation({
   frame(lid, 0.56, 1.114, 0.033, 1.034, 2.113, 0.016, 0x596f60)
   for (let i = 0; i < 5; i++)
     block(lid, 0.56, 1.901 + i * 0.051, 0.063, 0.542, 0.021, 0.047, 0x748576).rotation.x = 0.487
-  label(lid, 0.55, 0.461, 0.046, 0.483, 0.162, '⚡  220 V', '#bc8735', '#181813')
-  label(locker, 0, 1.144, 0.579, 0.527, 0.071, 'BUS   /   VHS  II')
+  label(lid, 0.55, 0.461, 0.031, 0.483, 0.162, '⚡  220 V', '#bc8735', '#181813')
+  label(locker, 0, 1.14, 0.578, 0.48, 0.047, 'BUS   /   VHS  II')
   for (let i = 0; i < 3; i++) cone(fuse, 0, -0.054 + i * 0.054, 0, 0.072, 0.072, 0.021, ivory)
-  // Channel markings, jack collars and wear guards are batched into the housings.
-  for (const [x, count] of [
-    [-0.425, 6],
-    [0.425, 8],
-  ]) {
-    for (let i = 0; i < count * 4; i++) {
-      const a = (i * pi) / (count * 2),
-        large = i % 4 === 0
-      block(
-        panels.scope,
-        x + 0.149 * Math.sin(a),
-        -0.277 + 0.149 * Math.cos(a),
-        0.008,
-        large ? 0.007 : 0.003,
-        large ? 0.024 : 0.011,
-        0.004,
-        ivory,
-      ).rotation.z = -a
-    }
-    ring(panels.scope, x, -0.277, 0.044, 0.126, 0.005, chrome)
-  }
+  // The scope scale is engraved by the workshop with one set of marks.
+  for (const x of [-.425,.425]) ring(panels.scope, x, -.277, .044, .126, .005, chrome)
   for (const side of sides) {
     for (let j = 0; j < 3; j++) {
       const x = side * 0.29,
@@ -562,7 +576,7 @@ export function dressStation({
         ).rotation.z = -a
       }
       for (const u of sides)
-        cap(panels.patch, side * 0.526 + u * 0.098, y - 0.064, 0.011, 0.008, 0.009, chrome)
+        cap(panels.patch, side * 0.511 + u * 0.098, y - 0.064, 0.011, 0.008, 0.009, chrome)
     }
     for (let j = 0; j < 14; j++)
       block(panels.patch, side * 0.675, (j - 6.5) * 0.045, 0.009, 0.038, 0.012, 0.008, black)
