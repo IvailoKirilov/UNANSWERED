@@ -1,4 +1,7 @@
-let ctx, master, filter
+let ctx, master, filter, rainLevel
+export function stillness() {
+  if (rainLevel) rainLevel.gain.setTargetAtTime(0, ctx.currentTime, .45)
+}
 export function audio(volume) {
   if (!ctx) {
     ctx = new AudioContext()
@@ -13,6 +16,7 @@ export function audio(volume) {
     filter = ctx.createBiquadFilter()
     filter.frequency.value = 780
     const level = ctx.createGain()
+    rainLevel = level
     level.gain.value = 0.18
     rain.connect(filter).connect(level).connect(master)
     rain.start()

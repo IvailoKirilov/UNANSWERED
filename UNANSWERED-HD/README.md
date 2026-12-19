@@ -1,8 +1,10 @@
 # UNANSWERED HD
 
-Forest Relay 06 · 22 November 1991 · First shift
+Forest Relay 04 · 17 November 1989 · First shift
 
-The last operator left three recordings. A fourth bears tomorrow’s date. Step into the recordings to discover what he did, then decide how to answer the next call.
+Viktor left three unregistered tapes in Station Four. Play his shifts, recover the original incident report and decide how to answer a new call from a closed facility.
+
+The first visit is designed for 15–25 minutes. This revised route has no measured first-time average. Dialogue uses English subtitles with radio and phone effects. Use E or click to advance a line. To speak when the duty strip asks for a reply, aim at SEND on the radio. A single press replies locally. The F safety and a two-second hold send a dispatch outside the company.
 
 ## Play offline
 
@@ -13,6 +15,12 @@ After an update, reload a previously opened tab to see the new version. The stan
 ## Comparing editions
 
 The separate low-poly project has a shorter, different puzzle sequence. For a fair comparison use the same window size and mouse speed. The HD edition has a larger startup download and uses more graphics memory. Use a current hardware-accelerated browser. The game's legacy video noise appears primarily during cassette playback. On the new radio, scroll over the large dial just above TUNE. The indication appears on the small display above the chassis.
+
+## Investigating the calls
+
+The duty strip names your current task. Read the field log with I. Pin a record, then open a second one to compare them on the same page. Pinned records stay in your log across tapes. Open the pinned record again to unpin it. Request hint gives a lead. Show solution is a separate, optional action.
+
+Panel functions change as control passes between operators. Read the lit legend and watch which contacts respond. On the editor, two cuts swap in sorting mode. In marking mode, select a voice to review it and select it again to remove the mark. JOIN tests the current selection. Errors never consume a tape.
 
 ## Graphics
 
@@ -29,7 +37,7 @@ Open Controls & settings at launch or pause with P. High renders up to 2560 × 1
 | Wheel or [ and ] over a dial | Tune in either direction. Click or press E to advance one step |
 | F held before click | Lift the safety for TEST and RELEASE |
 | F plus sustained left press | Transmit while aiming at SEND |
-| I | Open or close your inventory and field log. Select evidence or request a contextual hint |
+| I | Open or close your inventory and field log. Select evidence and use Pin note to compare records, or request a hint. Show solution reveals the current step |
 | Esc or P | Pause, adjust sensitivity and volume, resume or restart. Esc in the log closes it |
 | Play again | Start a clean shift after escaping |
 
@@ -69,7 +77,7 @@ The Vite chunk-size advisory is expected because the renderer ships in one bundl
 
 ## Playtest
 
-[HD timing and test notes](docs/playtest.md). The completion screen displays the duration of the shift, excluding pauses and time spent in the field log.
+[HD timing and test notes](docs/playtest.md). The completion screen displays the duration of the shift, including field log reading and excluding pauses and extended inactivity.
 
 ## School submission · 4 January 2027
 

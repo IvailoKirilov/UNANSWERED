@@ -1,3 +1,4 @@
+import { litSite } from './game.js'
 import { finish, soften } from './hd.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -533,7 +534,7 @@ export function dressStation({
   coat.add(new T.Mesh(mergeGeometries(pieces),cloth))
   const ticket = label(coat,.119,.182,front(.119,.182)+.013,.105,.061,'2   /   23 XI','#dac797','#352518')
   ticket.rotation.z = -.1
-  const name = label(coat,-.114,.193,0,.131,.042,'M. VALE','#24271b','#eadbbb',null,20)
+  const name = label(coat,-.114,.193,0,.131,.042,'VIKTOR','#24271b','#eadbbb',null,20)
   const pos = name.geometry.attributes.position
   for (let i=0;i<pos.count;i++) pos.setZ(i,front(name.position.x+pos.getX(i),name.position.y+pos.getY(i))+.003)
   name.geometry.computeVertexNormals()
@@ -727,12 +728,12 @@ export function dressStation({
     pulses.forEach(
       (v, i) =>
         (v.material =
-          s.archive && s.past !== 4 ? green : s.knocks.length > i ? amber : material(black)),
+          s.archive && !s.past ? green : s.knocks.length > i ? amber : material(black)),
     )
     LEDs.forEach(
       (v, i) =>
         (v.material =
-          s.path.includes(i) || (s.past === 2 && s.span && i === 1) ? amber : material(black)),
+          litSite(s, i) ? amber : material(black)),
     )
   }
 }

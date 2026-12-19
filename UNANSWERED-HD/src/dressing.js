@@ -66,7 +66,7 @@ export function setDressing({
   function report(c, W, H) {
     c.fillStyle = '#24201b'
     c.font = 'bold 27px monospace'
-    c.fillText('DEPT. OF FIELD SERVICES                  R-06', 39, 65)
+    c.fillText('DEPT. OF FIELD SERVICES                  R-04', 39, 65)
     c.fillRect(40, 81, W - 80, 6)
     c.font = 'bold 54px Georgia'
     c.fillText('Night duty order', 40, 158)
@@ -86,7 +86,7 @@ export function setDressing({
           'Relay test',
           'Station inventory',
           'Emergency line',
-          'Hook inspection',
+          'Fan / release test',
           'Sign on / sign off',
           'Crew manifest',
           'Remarks',
@@ -95,7 +95,7 @@ export function setDressing({
         y,
       )
       if (j < 5) {
-        c.fillText('MV', 535, y)
+        c.fillText('V', 535, y)
         c.fillText(j === 4 ? '—' : 'OK', 650, y)
       }
     }
@@ -111,7 +111,33 @@ export function setDressing({
     c.fillText('APPROVED', 21, 54)
     c.restore()
   }
-  printed(sheet, 0, 0.009, 0, 0.399, 0.497, report).rotation.x = -Math.PI / 2
+  // Print a different page on the same physical sheet when the era changes.
+  const page = printed(sheet, 0, 0.009, 0, 0.399, 0.497, report)
+  page.rotation.x = -Math.PI / 2
+  const ink = page.material.map
+  const ctx = ink.image.getContext('2d')
+  const original = ctx.getImageData(0,0,ink.image.width,ink.image.height)
+  let lastPage
+  function updateSheet(s) {
+    const era = s.past || (s.stage >= 8 && !s.ending ? 4 : 0)
+    if (era === lastPage) return
+    lastPage = era
+    ctx.putImageData(original,0,0)
+    ctx.fillStyle = '#d4c6a9'
+    ctx.fillRect(25,92,710,77)
+    ctx.fillStyle = '#302923'
+    ctx.font = 'bold 50px Georgia'
+    ctx.fillText(['Welcome to Station Four','Night shift · 22 August','Site visit · 06-26','Ventilation · Sector 06','Incident · 23:47'][era],40,151)
+    ctx.fillStyle = '#812e20'
+    ctx.font = 'bold 38px monospace'
+    ctx.fillText(era === 4 ? 'SIGNED    417' : era ? 'VIKTOR' : '17 NOV 1989',50,898)
+    if (era === 4) {
+      ctx.fillStyle = '#7a221aae'
+      ctx.font = 'italic 55px Georgia'
+      ctx.fillText('I know you can hear me.',72,563)
+    }
+    ink.needsUpdate = true
+  }
   // The lamp illuminates a well-used writing pad, raised desk lip and coffee ring.
   bevel(N, 0, 0.884, 1.194, 6.014, 0.055, 0.032, timber)
   bevel(N, 0, 0.878, 1.214, 5.97, 0.007, 0.006, copper)
@@ -182,17 +208,17 @@ export function setDressing({
       c.fillText('NOVEMBER', 42, 114)
       c.fillStyle = '#292824'
       c.font = 'bold 40px monospace'
-      c.fillText('1991       FOREST SERVICE', 52, 252)
+      c.fillText('1989       FOREST SERVICE', 52, 252)
       for (let i = 0; i < 35; i++) {
         const x = 42 + (i % 7) * 99,
           y = 309 + Math.floor(i / 7) * 120
         c.strokeStyle = '#544839'
         c.strokeRect(x, y, 99, 120)
-        const d = i - 3
+        const d = i - 1
         if (d > 0 && d <= 30) {
           c.fillStyle = i % 7 > 4 ? '#a23d26' : '#171a1a'
           c.fillText(String(d).padStart(2, '0'), x + 23, y + 72)
-          if (d < 22) {
+          if (d < 17) {
             c.strokeStyle = '#2c3a4b'
             c.lineWidth = 5
             c.beginPath()
@@ -201,7 +227,7 @@ export function setDressing({
             c.stroke()
             c.lineWidth = 1
           }
-          if (d === 22) {
+          if (d === 17) {
             c.strokeStyle = '#a12916'
             c.lineWidth = 9
             c.beginPath()
@@ -212,7 +238,7 @@ export function setDressing({
         }
       }
       c.font = 'italic 49px Georgia'
-      c.fillText('M. Vale   /   Last rota', 50, 994)
+      c.fillText('Viktor   /   Last rota', 50, 994)
     },
     -0.024,
   )
@@ -315,4 +341,5 @@ export function setDressing({
       bevel(scene, x, 2.926, side * 0.138, 1.435, 0.094, 0.019, steel)
     }
   }
+  return updateSheet
 }

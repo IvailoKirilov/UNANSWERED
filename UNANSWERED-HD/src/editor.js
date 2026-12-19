@@ -1,6 +1,6 @@
 import { soften } from './hd.js'
 import * as T from 'three'
-import { towers } from './game.js'
+import { towers, evidenceMode, timeLabels } from './game.js'
 
 // Each shoe holds one piece of the recording. The click ID follows the piece
 // while its slot changes. The two rows on the label are printed on the same cut.
@@ -17,9 +17,9 @@ export function editor(s, { N, panel, group, box, cyl, label, button, screen, gr
   const slot = (i) => (i - 2.5) * 0.229
   const faces = [],
     reels = []
-  label(g, 0, 0.378, 0.001, 0.78, 0.073, '06   /   TAPE EDITOR')
+  label(g, 0, 0.378, 0.001, 0.78, 0.073, '04   /   TAPE EDITOR')
   screen(g, 0, 0.237, 0.02, 0.74, 0.116, () =>
-    s.past === 2 ? 'SURVEY  /  A' : s.past === 4 ? 'FAULT  /  B' : 'NO MASTER',
+    evidenceMode(s) ? evidenceMode(s) + '  ' + s.marked.length + '/3' : s.sealed ? 'SEALED' : s.excised && s.past === 3 ? 'CUT' : s.past === 2 ? 'SURVEY  /  A' : (s.stage === 8 && !s.recovered) ? 'FAULT  /  B' : 'NO MASTER',
   )
   for (const x of [-0.56, 0.56]) {
     const wheel = group(g, x, 0.283, 0.027)
@@ -45,7 +45,7 @@ export function editor(s, { N, panel, group, box, cyl, label, button, screen, gr
       0.0326,
       0.204,
       0.079,
-      ['FIELD', 'W 02:35', 'FIELD', 'R 02:24', 'FIELD', 'W 02:51'][i],
+      timeLabels[i],
       '#281b14',
       '#ffc67c',
     )
@@ -53,24 +53,31 @@ export function editor(s, { N, panel, group, box, cyl, label, button, screen, gr
     faces.push({ cut, reel, lamp })
     label(g, slot(i), -0.244, 0.009, 0.12, 0.048, String(i + 1), '#151c19', '#e0ce9f')
   }
-  label(g, -0.438, -0.362, 0.009, 0.494, 0.059, 'PICK TWO TO SWAP')
+  // Keep the alternate legends out of the static panel batch.
+  const legends = group(g, 0, 0, 0)
+  const swap = label(legends, -0.438, -0.362, 0.009, 0.494, 0.059, 'PICK TWO TO SWAP')
   button(g, 0, -0.36, 0.306, 'JOIN', 'join')
-  label(g, 0.438, -0.362, 0.009, 0.494, 0.059, 'W WALL  /  R REC')
+  const times = label(legends, 0.438, -0.362, 0.009, 0.494, 0.059, 'W WALL  /  R REC')
+  const mark = label(legends, -0.438, -0.362, 0.009, 0.494, 0.059, 'MARK THREE')
+  const undo = label(legends, 0.438, -0.362, 0.009, 0.494, 0.059, 'REPEAT TO UNMARK')
   let lifted = -1
   return (dt, t) => {
-    const active = s.past === 2 || s.past === 4
-    for (const reel of reels) if (active) reel.rotation.z += dt * (s.past === 4 ? 1.9 : -1.9)
+    const evidence = evidenceMode(s)
+    swap.visible = times.visible = !evidence && !s.sealed && !(s.past === 3 && s.excised)
+    mark.visible = undo.visible = !!evidence
+    const active = !!evidence || s.past === 2 || (s.stage === 8 && !s.recovered)
+    for (const reel of reels) if (active) reel.rotation.z += dt * ((s.stage === 8 && !s.recovered) ? 1.9 : -1.9)
     if (s.picked >= 0) lifted = s.picked
     faces.forEach(({ cut, reel, lamp }, i) => {
-      const raised = s.picked === i
+      const raised = evidence ? s.marked.includes(i) : s.picked === i
       // Slide the exchanged piece above the row until the destination clears.
       const dest = slot(s.cuts.indexOf(i))
       const crossing = Math.abs(dest - cut.position.x) > .009
       if (crossing && !raised) cut.position.z = Math.max(cut.position.z, i === lifted ? .152 : .096)
       cut.position.x = T.MathUtils.damp(cut.position.x, dest, 19, dt)
       if (!crossing) cut.position.z = T.MathUtils.damp(cut.position.z, raised ? .103 : .04, 21, dt)
-      reel.visible = s.past === 4
-      lamp.material.color.setHex(raised ? 0xffb03d : active && s.joined ? 0x72ffd3 : 0x160f0c)
+      reel.visible = (s.stage === 8 && !s.recovered)
+      lamp.material.color.setHex(raised ? (evidence === 'CUT' ? 0xff3d1a : 0xffb03d) : (s.sealed || (active && s.joined)) ? 0x72ffd3 : 0x160f0c)
     })
   }
 }

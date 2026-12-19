@@ -5,9 +5,13 @@ import { captureRoom, loadStation } from './hd.js'
 import * as T from 'three'
 import { room } from './room.js'
 import {
-  act,
+  act, ringing, titles,
+  lampMode,
+  evidenceMode,
   newGame,
   objective,
+  currentDuty,
+  workstations,
   dates,
   tape,
   bursts,
@@ -17,7 +21,7 @@ import {
   towers,
 } from './game.js'
 import { bind } from './input.js'
-import { tone, staticFX, contact, spool } from './audio.js'
+import { stillness, tone, staticFX, contact, spool } from './audio.js'
 
 const $ = (id) => document.getElementById(id)
 const scene = new T.Scene(),
@@ -73,6 +77,7 @@ function resetInput() {
   velocity.setScalar(0)
 }
 const game = {
+  lastInput: 0,
   resetInput,
   edge: (x, y) => edge.set((x / innerWidth) * 2 - 1, (y / innerHeight) * 2 - 1),
   running: false,
@@ -117,7 +122,29 @@ for (let i = 0; i < 53000; i++) {
   ctx.fillRect(i % 230, Math.floor(i / 230), 1, 1)
 }
 $('snow').style.backgroundImage = 'url(' + grain.toDataURL() + ')'
+// Dialogue advances only on a fresh use action. Keep the entire exchange in the field log.
+let linesLeft = [], totalLines = 0, ringAt = 0
+function nextLine() {
+  const line = linesLeft.shift()
+  $('speech').hidden = !line
+  $('hud').classList.toggle('speaking', !!line)
+  if (!line) return
+  const split = line.indexOf(' / ')
+  const name = split > 0 && split < 32 ? line.slice(0,split).trim() : 'STATION 04'
+  setText('speaker', name)
+  setText('lineText', name === 'STATION 04' ? line : line.slice(split+3).trim())
+  setText('advance', (totalLines-linesLeft.length)+' / '+totalLines+'     E  ·  CLICK   '+(linesLeft.length?'NEXT':'BACK TO SHIFT'))
+  tone(name === 'ELENA' ? 680 : 285, .09)
+}
 function say(message) {
+  if (message.includes('\n')) {
+    hold = 0
+    $('notice').textContent = ''
+    linesLeft = message.split('\n').filter(Boolean)
+    totalLines = linesLeft.length
+    nextLine()
+    return
+  }
   $('notice').textContent = message
   notice = elapsed + Math.max(3, Math.min(11, message.length * 0.068))
 }
@@ -128,6 +155,7 @@ function back() {
   hold = 0
 }
 function look(dx, dy) {
+  if (!$('speech').hidden) return
   if (game.focus) {
     mouse.x = T.MathUtils.clamp(mouse.x + (dx * 2) / innerWidth, -1, 1)
     mouse.y = T.MathUtils.clamp(mouse.y - (dy * 2) / innerHeight, -1, 1)
@@ -137,9 +165,10 @@ function look(dx, dy) {
   }
 }
 const names = {
+  terminal: 'Duty terminal & phone', phone: 'Lift receiver', verify: 'Verify record', submit: 'File office copy', erase: 'Erase original',
   editor: 'Tape editor',
   join: 'Join recording',
-  toolbox: 'Search toolbox',
+  toolbox: 'Search field kit',
   scope: 'Phase monitor',
   patch: 'Patch bay',
   freq: 'Rate',
@@ -149,7 +178,7 @@ const names = {
   drawer: 'Desk drawer',
   paper: 'Read duty order',
   coat: 'Search coat',
-  directory: 'Read directory',
+  directory: 'Read channel index',
   door: 'Exit',
   locker: 'Supply locker',
   tv: 'VHS deck',
@@ -157,16 +186,16 @@ const names = {
   vhs1: 'Take VHS I',
   vhs2: 'Take VHS II',
   vhs3: 'Take VHS III',
-  bus: 'Relay panel',
+  bus: 'Emergency bus',
   map: 'Route board',
   clock: 'Relay clock',
   archive: 'Pulse archive',
-  radio: 'Transceiver',
+  radio: 'Radio',
   socket: 'Fit ceramic fuse',
   test: 'F + click  /  Test bus',
   tune: 'Tune channel',
   listen: 'Listen',
-  file: 'File as static',
+  file: 'Report equipment fault',
   send: 'F + hold click  /  Send',
   key: 'Insert override',
   link: 'Link route',
@@ -178,6 +207,27 @@ const names = {
 }
 function label(id) {
   if (!id) return ''
+  if (state.purge && id === 'verify') return 'Keep original · Cancel deletion'
+  if (state.purge && id === 'erase') return 'Permanently erase both records'
+  if (state.ending && ['send','listen','tune','file'].includes(id)) return 'Line closed'
+  if (state.incoming && id === 'send') return state.past === 1 ? 'I hear you · SEND' : 'I promise · SEND'
+  if (state.forwarded && id === 'send') return 'Answer Elena'
+  if (!state.past && !state.locked && id === 'out2') return 'Unmarked socket'
+  if (id === 'paper' && !state.past) return state.stage === 8 ? 'Examine carbon slip' : 'Read welcome letter'
+
+  if (lampMode(state)) {
+    if (id === 'key') return 'Reset lamps'
+    if (id === 'link') return 'Check lamps'
+    if (id.startsWith('node')) return 'Toggle  /  ' + towers[id.at(-1)]
+  }
+  if (state.sealed && (id === 'join' || id.startsWith('cut'))) return 'Evidence sealed'
+  if (evidenceMode(state)) {
+    if (id === 'join') return evidenceMode(state) === 'CUT' ? 'Cut office copy' : 'Seal evidence'
+    if (id.startsWith('cut')) {
+      const i = Number(id.at(-1))
+      return (state.marked.includes(i) ? 'Unmark' : 'Review and mark') + '  /  ' + towers[i]
+    }
+  }
   if (id.startsWith('cut'))
     return (
       (state.picked < 0
@@ -192,7 +242,7 @@ function label(id) {
   if (id.startsWith('node')) return 'Select  /  ' + towers[id.at(-1)]
   if (id === 'paper' && state.past === 1) return 'Read training sheet'
   if (id === 'send' && state.past === 3) return 'Request dispatch'
-  if (id === 'socket' && state.test) return 'Fuse installed'
+  if (id === 'socket' && (state.test || state.past === 1)) return 'Fuse installed'
   if (id === 'tv' && !state.past && tape(state)) return 'Insert & play VHS ' + tape(state)
   if (id === 'link' && state.past === 2) return 'Sign inspection'
   return names[id] || ''
@@ -244,9 +294,20 @@ function pick(point) {
   return panel || id
 }
 function press() {
+  if (!$('speech').hidden) return nextLine()
   const id = target(true)
   if (!id) return
   if (id !== 'send') return use(undefined, id)
+  if (state.stage === 11 || state.purge) return say(objective(state))
+  if (state.incoming) {
+    tone(510)
+    return say(act(state,'send'))
+  }
+  if (state.forwarded) {
+    say(act(state,'send'))
+    stillness()
+    return
+  }
   if (state.past) {
     say(
       state.past === 3
@@ -259,10 +320,10 @@ function press() {
   else say('Listen on the linked rescue channel, then hold F and SEND together.')
 }
 function use(delta, id = target(true)) {
-  if (blend) return
+  if (blend || !$("speech").hidden) return
   if (!id || id === 'send' || (delta && !['tune', 'hour', 'minute', 'freq', 'phase'].includes(id)))
     return
-  if (world.panels[id] && !(id === 'clock' && state.past === 3 && state.buried)) {
+  if (world.panels[id]) {
     shiftView()
     notice = 0
     $('notice').textContent = ''
@@ -299,12 +360,17 @@ function use(delta, id = target(true)) {
     id === 'listen' &&
     !state.past &&
     bursts[state.channel] &&
-    state.stage >= 5 &&
+    state.stage >= 5 && state.stage <= 6 &&
     (state.aligned || state.stage >= 6)
   )
     Array.from(bursts[state.channel]).forEach((v, i) =>
-      tone(760, v === '.' ? 0.13 : 0.56, 0.2 + i * 0.55),
+      tone(760, v === '.' ? 0.13 : 0.56, 0.2 + i * 0.7),
     )
+  if (id === 'verify' && state.stage === 3 && msg.includes('CONFLICT')) {
+    staticFX()
+    contact(-.9)
+    $('glass').animate([{backgroundColor:'#010204'},{backgroundColor:'transparent'}],540)
+  }
   if (msg === 'ESCAPED') {
     won = true
     begin(false)
@@ -318,6 +384,7 @@ function use(delta, id = target(true)) {
 }
 function begin(enter, message) {
   if (!won) spool(enter)
+  if (won) $('hud').hidden = true
   game.busy = true
   keys.clear()
   blend = null
@@ -333,12 +400,23 @@ function begin(enter, message) {
   }
   $('notice').textContent = ''
   notice = 0
-  staticFX()
+  if (!won) staticFX()
 }
 function transport(dt) {
   const tr = transition
   tr.time += dt
-  const f = Math.min(1, tr.time / 1.9)
+  // Compliance loops back to the same welcome letter before the end card.
+  const loop = won && state.ending === 'Compliance'
+  const f = Math.min(1, tr.time / (loop ? 6.2 : 1.9))
+  if (loop && tr.time >= 1.9) {
+    camera.position.set(-2.14,1.58,-2.18)
+    camera.lookAt(-2.14,.92,-2.62)
+    if (!tr.rang) {
+      tr.rang = true
+      tone(334,1.25,.78)
+      tone(268,1.6,1.18)
+    }
+  }
   if (tr.enter) {
     const to = world.tv.localToWorld(new T.Vector3(-0.14, 0.774, 0.783))
     camera.position.lerpVectors(tr.from, to, f * f)
@@ -348,7 +426,7 @@ function transport(dt) {
       Math.min(1, f * 1.6),
     )
   }
-  $('snow').style.opacity = won ? 0 : Math.min(1, f ** 4 * 1.7)
+  $('snow').style.opacity = loop ? Math.max(0,1-Math.abs(tr.time-1.9)*4) : won ? 0 : Math.min(1, f ** 4 * 1.7)
   if (f < 1) return
   if (won) {
     pause()
@@ -356,16 +434,19 @@ function transport(dt) {
     $('start').hidden = true
     $('menu').querySelector('details').hidden = true
     $('menu').classList.add('complete')
-    $('slug').textContent = 'Incident 06   /   Inquiry reopened'
-    $('serviceStatus').textContent = 'Dispatch confirmed'
+    const answered = state.ending === 'Answered'
+    $('slug').textContent = answered ? 'Incident 06   /   Reopened' : 'Operator 417   /   Access restored'
+    $('serviceStatus').textContent = answered ? 'Assistance dispatched' : 'Incident closed'
     $('timecode').textContent = 'END OF TAPE'
-    $('menu').querySelector('h1').textContent = 'ESCAPED'
+    $('menu').querySelector('h1').textContent = state.ending.toUpperCase()
     $('intro').textContent =
       'Shift time  ' +
       Math.floor(shiftTime / 60) +
       'm ' +
       Math.floor(shiftTime % 60) +
-      's   /   Both climbers recovered. The inquiry reopens at dawn. You leave the line open until the last voice is off the tower.'
+      's   /   ' + (answered
+        ? '23:48. The rain has stopped. The past cannot be changed. The present still can.'
+        : 'No assistance requested. The next shift finds a letter on the desk. “Welcome to Station Four. Your predecessor left for personal reasons. All outstanding tasks have been processed.”')
     $('restart').hidden = false
     $('restart').textContent = 'Play again'
   } else {
@@ -381,6 +462,10 @@ function transport(dt) {
     }
     document.body.classList.toggle('past', !!state.past)
     back()
+    // Land at the deck before reading the next dialogue, even when movement is frozen.
+    blend = null
+    camera.position.copy(player)
+    camera.rotation.set(pitch,yaw,0,'YXZ')
     say(tr.message)
     tone(92, 1)
   }
@@ -420,7 +505,7 @@ function walk(dt) {
   if (Math.floor(stride / 0.7) > Math.floor((stride - distance) / 0.7)) {
     const side = Math.floor(stride / 0.7) % 2 ? 1 : -1
     contact(side * 0.21, 0, 0.052)
-    if (state.past === 4 || state.denials) contact(-side * 0.91, 0.31, 0.043)
+    if ((state.stage >= 8 && !state.ending) || state.denials) contact(-side * 0.91, 0.31, 0.043)
   }
   camera.position.copy(player)
   const sway = step * Number($('motion').value) / 100
@@ -445,17 +530,20 @@ function hud(dt) {
   equipment(game.busy ? null : game.focus, state)
   const id = target()
   if (hold) {
-    if (id !== 'send' || !keys.has('KeyF')) hold = 0
+    if (id !== 'send' || !state.armed || !keys.has('KeyF')) hold = 0
     else if ((hold += dt) >= 2) {
       hold = 0
       say(act(state, 'send', { safe: true }))
+      if (state.forwarded) $('world').animate([{opacity:0},{opacity:0,offset:.46},{opacity:1}],1450)
       tone(760, 1)
     }
   }
   setText('date',
-    (state.past ? '● PLAY 0' + state.past : '06  /  LIVE') + '    ' + dates[state.past])
-  setText('goal', objective(state))
-  setText('help', game.focus ? 'Q  Back' : game.free ? 'Edge look   ·   P  Pause' : 'Shift  Hurry   ·   P  Pause')
+    (state.past ? '● VHS 0' + state.past + ' · VIKTOR · ' + titles[state.past] : '04  /  417 · LIVE') + '    ' + dates[state.past])
+  const duty = currentDuty(state)
+  setText('stationName', workstations[duty.id][0])
+  setText('goal', duty.goal)
+  setText('help', game.focus ? (game.focus === duty.id ? 'Q  Back' : 'Q  Back · ' + workstations[duty.id][0]) : game.free ? 'Edge look   ·   P  Pause' : 'Shift  Hurry   ·   P  Pause')
   const dial = ['tune', 'hour', 'minute', 'freq', 'phase'].includes(id)
   const prompt = $('prompt')
   setText('prompt', hold ? 'Transmitting   ' + Math.floor(hold * 50) + '%' : label(id))
@@ -472,7 +560,9 @@ let shiftTime = 0
 let last = performance.now(),
   nextCall = 24
 function frame(now) {
-  if (game.running && !$('log').open) shiftTime += Math.max(0, now - last) / 1000
+  if (!won && game.running && !document.hidden && now - game.lastInput < 120000 && now - last < 5000) {
+    shiftTime += Math.max(0, now - last) / 1000
+  }
   const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.1)
   last = now
   if (!started && !game.running) {
@@ -483,27 +573,32 @@ function frame(now) {
     return
   }
   elapsed += dt
-  if (game.running && elapsed > nextCall) {
+  if (game.running && ringing(state) && elapsed > ringAt && $('speech').hidden) {
+    for (const delay of [0,.16,.32,.71,.87]) tone(870,.22,delay)
+    ringAt = elapsed + 4
+  }
+  if (game.running && !state.ending && elapsed > nextCall) {
     // A distant answering call becomes a single low note after the last tape.
     tone(state.stage >= 8 ? 76 : 334, 1.3)
     if (state.stage < 8) tone(268, 1.8, 0.47)
     if (state.stage >= 5)
       for (let i = 0; i < 3; i++) {
-        contact(state.past === 4 ? 0.94 : -0.83, 0.56 + [0, 0.32, 0.94][i], 0.091)
+        contact((state.stage >= 8 && !state.ending) ? 0.94 : -0.83, 0.56 + [0, 0.32, 0.94][i], 0.091)
       }
-    nextCall = elapsed + (state.past === 4 ? 13 : 34)
+    nextCall = elapsed + ((state.stage >= 8 && !state.ending) ? 13 : 34)
   }
-  world.animate(dt, elapsed, transition?.enter ? Math.min(1, transition.time * 1.7) : 0, won)
+  world.animate(dt, elapsed, transition?.enter ? Math.min(1, transition.time * 1.7) : 0, won, !$('speech').hidden && $('speaker').textContent === 'SUPERVISOR')
   // Update once for both interaction and rendering, including during tape playback.
   scene.updateMatrixWorld()
   if (game.running) {
     if (!started) {
       started = true
-      say('AUTOMATIC LOCKDOWN   /   One unanswered call. Find Martin’s desk key.')
+      say('FIRST SHIFT   /   Press I for the field log and station layout.')
     }
     if (transition) transport(dt)
     else {
-      if (game.focus) {
+      if (!$('speech').hidden) velocity.setScalar(0)
+      else if (game.focus) {
         inspect()
         look((+keys.has('ArrowRight') - +keys.has('ArrowLeft')) * dt * 550,
           (+keys.has('ArrowDown') - +keys.has('ArrowUp')) * dt * 550)

@@ -8,10 +8,11 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
   const black = 0x141616,
     nickel = 0xb3a38a
   const row = (i) => 0.232 - i * 0.236
-  label(bay, 0, 0.427, 0.001, 1.22, 0.095, '06    /    PATCH BAY')
-  label(scope, 0, 0.427, 0.001, 1.22, 0.095, '06    /    PHASE MONITOR')
+  label(bay, 0, 0.427, 0.001, 1.22, 0.095, '04    /    PATCH BAY')
+  label(scope, 0, 0.427, 0.001, 1.22, 0.095, '04    /    PHASE MONITOR')
   button(bay, 0, -0.418, 0.39, 'CHECK', 'check')
   button(scope, 0, -0.305, 0.31, 'LOCK', 'lock')
+  let returnLabel
   const lamps = [],
     cables = [],
     knobs = []
@@ -20,7 +21,7 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
       const id = (side < 0 ? 'src' : 'out') + i,
         x = side * 0.29,
         y = row(i)
-      label(
+      const legend = label(
         bay,
         side * 0.511,
         y,
@@ -32,6 +33,7 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
         '#eee4bd',
         id,
       )
+      if (id === "out2") returnLabel = legend
       cyl(bay, x, y, 0.026, 0.087, 0.048, black, id, true)
       cyl(bay, x, y, 0.058, 0.068, 0.025, nickel, id, true)
       cyl(bay, x, y, 0.072, 0.045, 0.009, black, id, true)
@@ -103,6 +105,7 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
   let last = ''
   return (dt) => {
     for (const { wire, i, j } of cables) wire.visible = s.patch[i] === j
+    returnLabel.visible = !!s.past || s.locked
     lamps.forEach((lamp, i) => lamp.material.color.setHex(s.plug === i ? 0xffbe5b : 0x0b1614))
     knobs.forEach(
       (k, i) =>

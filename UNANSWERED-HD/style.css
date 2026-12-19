@@ -104,4 +104,32 @@ article button:hover{color:#9e3b1a}
 #hint:hover{background:#79341f}
 @media(max-height:600px){.binder{height:91vh}.service svg{width:33px;height:33px}.actions button{padding:11px 15px}#intro{max-width:min(48vw,460px)}.keys{gap:10px;padding:13px 0}#prompt{padding:6px 12px}#help,#goal{padding:6px 8px}#notice{font-size:12px;padding:7px 12px}}
 @media(max-width:680px){#intro{max-width:85vw}.station,.seal,.signal,#help{display:none}h1{font-size:12vw}.actions{gap:4px}.actions button{gap:6px;font-size:10px}.binder{grid-template-columns:36% 1fr}#items button,article button{font-size:10px}#hint{padding:8px}.keys{font-size:11px}.sheet small{letter-spacing:0}}
+#pin{border:1px solid #6f563e;padding:6px 9px;color:#693223}
+#clippings section{border-top:1px dashed #846645;padding:12px 0 4px;margin-top:12px;white-space:pre-line;font:clamp(15px,1.08vw,19px)/1.45 Georgia,serif}
+#clippings b{display:block;color:#833728;font:bold 12px var(--mono);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+#items button.pinned:before{content:'◆ ' attr(data-page);color:#ffc380}
+@media(max-height:600px){
+  #hud:not(.inspecting) #notice{top:12%;transform:translateX(-50%);max-width:84vw}
+  .inspecting #notice{font-size:12px;line-height:1.26;max-width:85vw;padding-block:4px}
+  .sheet{padding-top:2px}h3{margin:6px 0;padding-bottom:5px}
+  article{gap:9px}#entry{line-height:1.45;background:none}
+}
+/* Printed layout in the field log. Orientation matches the starting view. */
+#findFile{box-sizing:border-box;width:calc(100% - 6px);min-width:0;flex:none;margin:0 0 9px;padding:8px 9px;background:#0b1417;color:#fff4d6;border:1px solid #66746b;font:13px var(--mono);user-select:text}
+#findFile::placeholder,#noFiles{color:#c6c2ab}
+#floorplan{margin-top:16px;line-height:1.15;font:700 clamp(11px,1vw,13px)/1.15 var(--mono);color:#38453f}
+.planCaption{display:block;color:#705f46;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+.planRoom{display:grid;grid-template-columns:30% 40% 30%;border:2px solid #48564e;padding:4px;background:linear-gradient(#544b3912 1px,transparent 1px),linear-gradient(90deg,#544b3912 1px,transparent 1px);background-size:16px 16px}
+.planDesk,.planExit{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr)}
+.planDesk{grid-template-columns:repeat(5,1fr)}
+#speech{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:min(660px,82vw);padding:19px 24px;background:linear-gradient(115deg,#0b191afc,#081111f5);border-left:3px solid var(--amber);box-shadow:0 12px 40px #0008}
+#speaker,#advance{display:block;color:var(--amber);font:700 clamp(11px,1vw,14px) var(--mono);letter-spacing:1.75px;text-transform:uppercase}
+#lineText{font:500 clamp(16px,1.34vw,22px)/1.44 var(--sans);margin:10px 0;color:#fff4de}
+#advance{text-align:right;font-size:11px;color:#acc7bb;white-space:pre-wrap}
+.speaking :is(footer,#instrument,#aim,#notice,#prompt){visibility:hidden}
+.planWall{display:grid;grid-template-rows:repeat(3,1fr)}
+.planRoom span{display:grid;place-items:center;min-height:32px;text-align:center;padding:4px 1px;margin:2px;border:1px solid #52635896;background:#ddd5be}
+.planCentre{align-self:center;text-align:center;letter-spacing:1px}
+.planRoom .here{background:#833728;color:#fff4d6;outline:1px solid #833728;outline-offset:1px}
+@media(max-height:680px){#floorplan{margin-top:8px}.planRoom span{padding:1px;min-height:20px}.planCaption{margin-bottom:3px}.sheet:has(#floorplan:not([hidden])) #entry{font-size:14px;line-height:1.3}}
 

@@ -5,6 +5,7 @@ export function weather(scene, windowFrame) {
   const time = { value: 0 }, storm = { value: 0 }, height = { value: 720 }
   const burst = { value: -10 }
   const origin = { value: new T.Vector3() }
+  const drops = []
   function layer(parent, count, rain, vertexShader, fragmentShader) {
     const geometry = new T.BufferGeometry()
     const seeds = new Float32Array(count * (rain ? 6 : 3))
@@ -21,6 +22,7 @@ export function weather(scene, windowFrame) {
     const cloud = rain ? new T.LineSegments(geometry, material) : new T.Points(geometry, material)
     cloud.raycast = () => {}
     cloud.frustumCulled = false
+    if (rain) drops.push(cloud)
     parent.add(cloud)
   }
 
@@ -103,6 +105,7 @@ export function weather(scene, windowFrame) {
     lockerOpen = state.cabinet
     height.value = canvas.height
     time.value = t
-    storm.value = Number(state.past === 4)
+    for (const cloud of drops) cloud.visible = state.ending !== "Answered"
+    storm.value = Number(state.past === 3 || (state.stage >= 8 && !state.ending))
   }
 }

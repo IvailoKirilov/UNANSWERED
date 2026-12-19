@@ -1,3 +1,4 @@
+import { solution } from './game.js'
 import { sheet, holdScreen } from './interface.js'
 import { audio, mute, tone } from './audio.js'
 const $ = (id) => document.getElementById(id)
@@ -64,9 +65,61 @@ export function bind(game) {
     } else if (!log.open && !fallback) pause()
   })
   window.addEventListener('blur', pause)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause()
+  })
+  // Count time spent reading clues, but stop the shift clock after extended inactivity.
+  function activity() {
+    game.lastInput = performance.now()
+  }
+  window.addEventListener('keydown', activity, true)
+  window.addEventListener('pointermove', activity)
+  window.addEventListener('pointerdown', activity)
+  window.addEventListener('wheel', activity, { passive: true })
   window.addEventListener('resize', game.resize)
 
   // The field log releases the mouse. Closing it is a fresh user gesture.
+  // Keep the original text in the shared log, even when comparing several shifts.
+  const pinned = new Set()
+  let current = null
+  function compare() {
+    $('pin').hidden = !current
+    $('pin').textContent = pinned.has(current) ? 'Unpin' : 'Pin note'
+    $('clippings').replaceChildren()
+    for (const b of items.children)
+      b.classList.toggle('pinned', pinned.has(b.dataset.name))
+    for (const name of pinned) {
+      if (name === current) continue
+      const note = document.createElement('section')
+      const title = document.createElement('b')
+      title.textContent = '◆ ' + name
+      note.append(title, game.state.logs[name])
+      $('clippings').append(note)
+    }
+  }
+  function showPage(title, text, state, page) {
+    current = page ? title : null
+    sheet(title, text, state, page)
+    compare()
+  }
+  $('pin').addEventListener('click', (event) => {
+    event.stopPropagation() // Keep the evidence selection while changing its pin.
+    if (!current) return
+    if (pinned.has(current)) pinned.delete(current)
+    else pinned.add(current)
+    compare()
+  })
+  // Search only records already collected. Keep their original file numbers.
+  const search = $('findFile')
+  search.addEventListener('input', (event) => {
+    const query = event.currentTarget.value.trim().toLowerCase()
+    for (const file of items.children) {
+      file.hidden = !(file.dataset.page + ' ' + file.dataset.name.toLowerCase()).includes(query)
+    }
+    items.scrollTop = 0
+    $('noFiles').hidden = !!items.querySelector('button:not([hidden])')
+  })
+  let hinted = false
   function toggleLog() {
     if (log.open) {
       log.close()
@@ -74,8 +127,12 @@ export function bind(game) {
       return
     }
     clear()
+    hinted = false
+    $('hint').textContent = 'Request hint'
     log.showModal()
     if (document.pointerLockElement) document.exitPointerLock()
+    search.value = ''
+    $('noFiles').hidden = true
     items.replaceChildren()
     items.scrollTop = 0
     const files = Object.keys(game.state.logs)
@@ -89,7 +146,8 @@ export function bind(game) {
       b.append(span)
       items.append(b)
     }
-    sheet('Current duty', game.goal(), game.state)
+    showPage('Current duty', game.goal(), game.state)
+    items.focus()
   }
   $('close').addEventListener('click', toggleLog)
   log.addEventListener('cancel', (event) => {
@@ -100,8 +158,14 @@ export function bind(game) {
     $('menu').querySelector('details').open = false
     $('menu').querySelector('summary').focus()
   })
-  $('duty').addEventListener('click', () => sheet('Current duty', game.goal(), game.state))
-  $('hint').addEventListener('click', () => sheet('Operator handbook', game.goal(true), game.state))
+  $('duty').addEventListener('click', () => showPage('Current duty', game.goal(), game.state))
+  // A second deliberate click reveals the current step. Reading evidence never requests help.
+  $('hint').addEventListener('click', () => {
+    showPage(hinted ? 'Worked solution' : 'Operator handbook',
+      hinted ? solution(game.state) : game.goal(true), game.state)
+    hinted = true
+    $('hint').textContent = 'Show solution'
+  })
   // Capture travels down before the click reaches a nested label.
   log.addEventListener(
     'click',
@@ -115,7 +179,7 @@ export function bind(game) {
     const button = event.target.closest('button[data-name]')
     if (!button) return
     for (const b of event.currentTarget.children) b.classList.toggle('selected', b === button)
-    sheet(
+    showPage(
       button.dataset.name,
       game.state.logs[button.dataset.name],
       game.state,
@@ -131,6 +195,8 @@ export function bind(game) {
   }
   window.addEventListener('keydown', (event) => {
     if (!game.running || event.repeat) return
+    // Typing the letter i in a title must not dismiss the log.
+    if (event.target === search) return
     if (event.code === 'KeyI' && !game.busy) {
       toggleLog()
       return

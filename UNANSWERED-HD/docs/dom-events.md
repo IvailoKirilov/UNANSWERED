@@ -39,8 +39,26 @@ Three.js meshes are JavaScript objects inside one canvas. They are not separate 
 - The breaker and clock require keydown for F **before** click. use() samples keys.has('KeyF') and passes safe to act(). keyup removes permission.
 - The receiver combines mousemove, wheel and pointerdown. LISTEN reads the current channel. Clicking first gives different feedback.
 - Dispatch combines keydown, pointerdown and elapsed frame time. Leaving SEND, pointerup, pointercancel, opening the log or releasing F cancels progress. The two-second check is in hud() in main.js. An ordinary click cannot dispatch.
-- walk(dt) normalizes the WASD vector, rotates by yaw and multiplies by speed and elapsed seconds. Diagonal movement has the same speed. The frame step is capped at 60 ms after stalls. Resolve circle contact against rectangles in substeps to slide along furniture. Pitch is limited to avoid flipping. Mouse deltas already represent distance travelled and are not multiplied by dt.
+- walk(dt) normalizes the WASD vector, rotates by yaw and multiplies by speed and elapsed seconds. Diagonal movement has the same speed. The frame step is capped at 100 ms after stalls. Resolve circle contact against rectangles in substeps to slide along furniture. Pitch is limited to avoid flipping. Mouse deltas already represent distance travelled and are not multiplied by dt.
 
 ## Small change for the defense
 
-In src/game.js change bursts[4] from '.--.' to '-..-' and reload the development build. The audio, written clue and validator all read this same constant. Run npm test, demonstrate the altered archive sequence, then revert. For a faster demo, change the speed multiplier in walk from 2.08 to 1.6 and compare movement.
+In src/game.js change bursts[4] from '.--.' to '-..-' and reload the development build. The audio, written clue and validator all read this same constant. Run npm test, demonstrate the altered archive sequence, then revert. For a faster demo, change the speed multiplier in walk from 1.88 to 1.6 and compare movement.
+
+## Comparing evidence
+
+Open a log entry, press Pin note, and open another. The first entry appears below the second. In src/input.js the pin button calls stopPropagation() so the dialog’s bubble handler cannot immediately clear the selected entry. Its capture listener has already run. The Set stores record titles and compare() gets the current text from shared state. Close and reopen the log to see that pins persist.
+
+Request hint and Show solution are two deliberate clicks on the same button. The first uses the current objective and the second reads solution() from src/game.js. Opening the log again resets the button. Neither click changes puzzle state.
+
+## Dialogue and dispatch
+
+In src/input.js, KeyE and the primary pointer button call game.press(). In src/main.js, press() checks the dialogue first. A press advances one caption and returns immediately, so that same press cannot touch a button behind the caption. Demonstrate it with the welcome letter.
+
+During Viktor’s first two recordings, SEND replies once on the selected channel. In the present, a dispatch requires F plus a sustained press. Releasing either control, aiming off SEND, pausing or opening the log cancels the hold. After dispatch, one final press answers Elena.
+
+## HD field log and timekeeping
+
+In src/input.js the search field uses the native input event. Open the field log and type a title fragment or file number. The handler reads event.currentTarget.value and hides nonmatching buttons without changing their original file numbers or the delegated click listener. Type the letter i while searching to demonstrate why the window keydown listener checks event.target before applying the log shortcut. Click Close to return to the room.
+
+The visibilitychange listener pauses a hidden tab. A key, pointer movement, pointer press or wheel event updates the last activity timestamp. The frame loop in src/main.js uses it to stop counting long idle periods without changing puzzle state.

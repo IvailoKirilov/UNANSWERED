@@ -124,8 +124,9 @@ export function background(N) {
   const outside = forest(N)
   return (t, s) => {
     outside(t, s)
-    wet.material.uniforms.time.value = s.past === 4 ? -t : t
-    m.material.color.setHex(s.past === 4 ? 0x973b26 : s.past === 1 ? 0x85a4ba : 0x8bc1e5)
+    wet.visible = s.ending !== "Answered"
+    wet.material.uniforms.time.value = (s.stage >= 8 && !s.ending) ? -t : t
+    m.material.color.setHex((s.stage >= 8 && !s.ending) ? 0x973b26 : s.past === 1 ? 0x85a4ba : 0x8bc1e5)
   }
 }
 export function lighting(scene, N) {

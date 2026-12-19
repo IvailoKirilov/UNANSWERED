@@ -143,7 +143,7 @@ export function forest(N) {
   yard.traverse((m) => (m.raycast = () => {}))
   return (t, s) => {
     windTime.value = t
-    copy.visible = s.past === 4 || !!s.denials
+    copy.visible = s.stage >= 8 && !s.ending
     copy.position.set(0, 0, -5.7 + s.echo.length * 0.93)
     beacon.visible = s.past === 3 || t % 3 < 0.45
   }

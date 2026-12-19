@@ -4,7 +4,7 @@ import * as T from 'three'
 export function lettering() {
   const page = document.createElement('canvas')
   page.width = 4096
-  page.height = 2048
+  page.height = 2560
   const ctx = page.getContext('2d')
   const map = new T.CanvasTexture(page)
   map.colorSpace = T.SRGBColorSpace
@@ -41,7 +41,7 @@ export function lettering() {
         }
       }
     }
-    const title = text.includes('06    /') || text === 'PULSE ARCHIVE'
+    const title = text.includes('04    /') || text === 'PULSE ARCHIVE'
     const ink = text.replace(/\s+/g,' ')
     const size = h * (paper ? 0.72 : 0.77)
     ctx.font = (paper ? 'bold ' : '700 ') + size + 'px ' +

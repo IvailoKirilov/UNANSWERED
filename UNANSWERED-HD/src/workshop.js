@@ -445,7 +445,7 @@ export function workshop({ group, label, texture }) {
         c.font = 'bold 30px monospace'
         c.fillText('N O R T H L I N E', 0, -181)
         c.fillStyle = '#87301a'
-        c.fillText('RELAY  /  06', 0, 225)
+        c.fillText('RELAY  /  04', 0, 225)
         for (let j = 0; j < 60; j++) {
           c.fillStyle = '#242824'
           c.fillRect(j % 5 ? -3 : -7, -485, j % 5 ? 6 : 14, j % 5 ? 22 : 47)
@@ -617,7 +617,7 @@ export function workshop({ group, label, texture }) {
     }
     for (const [y, title] of [
       [0.63, 'CLOSED   /   1989'],
-      [1.83, 'PERSONNEL   •   06'],
+      [1.83, 'PERSONNEL   •   04'],
     ]) {
       const carton = group(rack, -0.05, y, 0, y > 1 ? 0.071 : -0.045)
       slab(carton, 0, 0.201, 0, 0.721, 0.4, 0.504, 0xb38b60, card)
@@ -653,7 +653,7 @@ export function workshop({ group, label, texture }) {
       slab(kit, 0, 0.224, a * 0.095, 0.546, 0.019, 0.018, nickel)
       slab(kit, a * 0.217, 0.231, a * 0.095, 0.211, 0.054, 0.062, a < 0 ? red : jade, resin, 0.02)
     }
-    label(kit, 0, 0.123, 0.221, 0.293, 0.074, 'FIELD KIT   /   06')
+    label(kit, 0, 0.123, 0.221, 0.293, 0.074, 'FIELD KIT   /   04')
   }
   function furnishings({ N, W, E, solid }) {
     const base = group(N, 0, 0, 0)
@@ -735,7 +735,7 @@ export function workshop({ group, label, texture }) {
       slab(book, 0, h / 2, 0.165, 0.096, h, 0.036, col, resin, 0.016)
       for (const y of [0.036, 0.048, h - 0.041, h - 0.053])
         slab(book, 0, y, 0.182, 0.087, 0.004, 0.004, brass)
-      label(book, 0, 0.14, 0.186, 0.071, 0.039, String(1984 + j), '#ddc492', '#452717')
+      label(book, 0, 0.14, 0.186, 0.071, 0.039, String(1983 + j), '#ddc492', '#452717')
       disc(book, 0, 0.082, 0.182, 0.017, 0.007, brass)
       disc(book, 0, 0.082, 0.187, 0.012, 0.003, black, resin)
     }
@@ -822,7 +822,7 @@ export function workshop({ group, label, texture }) {
         for (const y of [-0.29, 0.29]) disc(panel, x, y, 0.012, 0.026, 0.018, black, resin)
       }
       if (panel === patch)
-        label(panel, 0.487, -0.465, 0.001, 0.202, 0.044, serial + '  /  91', '#484435', '#e6ce97')
+        label(panel, 0.487, -0.465, 0.001, 0.202, 0.044, serial + '  /  89', '#484435', '#e6ce97')
     }
     rail(scope, 0, 0.116, 0.041, 1.27, 0.46, 0.012, nickel)
     label(scope, 0, -0.453, 0.012, 0.25, 0.041, 'PM–2   /   91', '#484435', '#e6ce97')

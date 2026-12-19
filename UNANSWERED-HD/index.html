@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>UNANSWERED  ·  Forest Relay 06</title>
+<title>UNANSWERED  ·  Forest Relay 04</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -17,15 +17,15 @@
 <div id="instrument" hidden><span id="tag"></span><strong id="instrumentName"></strong><small id="operation"></small><div class="meter" id="meter"></div></div>
 <div id="aim"></div><div id="prompt"></div>
 <div id="notice" role="status"></div>
-<footer><div class="duty"><small>Current duty</small><span id="goal"></span></div><span id="help"></span></footer>
+<section id="speech" hidden><small id="speaker"></small><div id="lineText"></div><small id="advance"></small></section><footer><div class="duty"><small id="stationName">Current duty</small><span id="goal"></span></div><span id="help"></span></footer>
 </section>
 <main id="menu">
 <div class="margin">
 <div class="service"><svg><use href="#mast"/></svg><div>Forest Relay Service<small>Emergency communications</small></div></div>
-<div class="station">Station <b>06</b></div>
+<div class="station">Station <b>04</b></div>
 </div>
 <section class="titlepage">
-<div class="slug" id="slug">Night shift &nbsp; / &nbsp; 22 NOV 1991</div>
+<div class="slug" id="slug">Night shift &nbsp; / &nbsp; 17 NOV 1989</div>
 <h1>UNANSWERED</h1>
 <p id="intro">The last operator resigned. His tapes are still here. Somewhere beyond the tree line, a caller is waiting.</p>
 <div class="actions"><button id="start" disabled>Loading</button><button id="restart" hidden>Restart shift</button></div>
@@ -44,11 +44,19 @@
 </main>
 <dialog id="log" aria-labelledby="book">
 <div class="binder">
-<aside><div class="seal"><svg><use href="#mast"/></svg><div>RELAY 06<small>Records office</small></div></div>
-<h2 id="book">Field log</h2><div id="items"></div></aside>
+<aside><div class="seal"><svg><use href="#mast"/></svg><div>RELAY 04<small>Records office</small></div></div>
+<h2 id="book">Field log</h2><input id="findFile" type="search" aria-label="Find a file by title or number" placeholder="Find title or file no." autocomplete="off" maxlength="70"><div id="items" tabindex="0"></div><small id="noFiles" hidden>No matching files</small></aside>
 <article>
-<div class="row"><span id="stamp">Operator copy</span><button id="close" aria-label="Close log">Close ×</button></div>
-<div class="sheet"><small id="fileNumber"></small><h3 id="subject">Current duty</h3><p id="entry"></p></div>
+<div class="row"><span id="stamp">Operator copy</span><button id="pin" hidden>Pin note</button><button id="close" aria-label="Close log">Close ×</button></div>
+<div class="sheet"><small id="fileNumber"></small><h3 id="subject">Current duty</h3><p id="entry"></p><div id="floorplan" hidden>
+<span class="planCaption">04 &nbsp; / &nbsp; Station layout · facing window</span>
+<div class="planRoom">
+<div class="planDesk"><span data-spot="terminal">Terminal<br>Phone</span><span data-spot="paper drawer">Lamp<br>Drawers</span><span data-spot="radio">Radio</span><span data-spot="editor">Tape<br>editor</span><span data-spot="tv">TV<br>VHS</span></div>
+<div class="planWall"><span data-spot="clock">Relay clock</span><span data-spot="bus">Emergency bus</span><span data-spot="tools">Tool shelves</span></div>
+<div class="planCentre">↑<br>WINDOW</div>
+<div class="planWall"><span data-spot="scope">Phase monitor</span><span data-spot="map">Route board</span><span data-spot="patch">Patch bay</span></div>
+<div class="planExit"><span data-spot="locker">Supply</span><span>Coat</span><span data-spot="door arrival">Exit</span><span data-spot="archive">Pulse archive</span></div>
+</div></div><section id="clippings" aria-label="Pinned evidence"></section></div>
 <div class="row"><button id="duty">Current duty</button><button id="hint">Request hint</button></div>
 </article></div>
 </dialog>
