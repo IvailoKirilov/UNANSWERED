@@ -4,7 +4,7 @@ import * as T from 'three'
 export function lettering() {
   const page = document.createElement('canvas')
   page.width = 4096
-  page.height = 2560
+  page.height = 4096
   const ctx = page.getContext('2d')
   const map = new T.CanvasTexture(page)
   map.colorSpace = T.SRGBColorSpace

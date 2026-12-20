@@ -127,14 +127,14 @@ export function setDressing({
     ctx.fillRect(25,92,710,77)
     ctx.fillStyle = '#302923'
     ctx.font = 'bold 50px Georgia'
-    ctx.fillText(['Welcome to Station Four','Night shift · 22 August','Site visit · 06-26','Ventilation · Sector 06','Incident · 23:47'][era],40,151)
+    ctx.fillText(['Север • Станция 04','26.10 • Извънреден труд','22.08 • Е + В','Сигнал • Сектор 06','18.11 • Приключено'][era],40,151)
     ctx.fillStyle = '#812e20'
     ctx.font = 'bold 38px monospace'
-    ctx.fillText(era === 4 ? 'SIGNED    417' : era ? 'VIKTOR' : '17 NOV 1989',50,898)
+    ctx.fillText(era === 4 ? 'OP.04' : era ? 'VIKTOR' : '17 NOV 1988',50,898)
     if (era === 4) {
       ctx.fillStyle = '#7a221aae'
       ctx.font = 'italic 55px Georgia'
-      ctx.fillText('I know you can hear me.',72,563)
+      ctx.fillText('Знам, че ме чуваш.',72,563)
     }
     ink.needsUpdate = true
   }
@@ -208,7 +208,7 @@ export function setDressing({
       c.fillText('NOVEMBER', 42, 114)
       c.fillStyle = '#292824'
       c.font = 'bold 40px monospace'
-      c.fillText('1989       FOREST SERVICE', 52, 252)
+      c.fillText('1988       СЕВЕР', 52, 252)
       for (let i = 0; i < 35; i++) {
         const x = 42 + (i % 7) * 99,
           y = 309 + Math.floor(i / 7) * 120

@@ -1,47 +1,42 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newGame, currentDuty } from './src/game.js'
-import { equipment } from './src/interface.js'
-
-// Only the labels and cache used by the panel guide need a DOM here.
-function panel(t) {
-  const elements = {}
-  globalThis.document = { getElementById: id => elements[id] ??= { dataset: {} } }
-  t.after(() => { delete globalThis.document })
-  return elements
-}
-
-test('the induction panel changes from the lamp drill to the safety test', t => {
-  const ui = panel(t)
-  const s = { ...newGame(), past: 1, trained: true, aligned: true }
-  s.logs.Training = 'read'
-  equipment('map', s)
-  assert.match(ui.operation.textContent, /contact toggles/)
-  s.proved = true
-  equipment('map', s)
-  assert.equal(ui.meter.textContent, 'TEST PASSED')
-  assert.match(ui.operation.textContent, /Emergency bus/)
-  equipment('bus', s)
-  assert.match(ui.operation.textContent, /Leave the breakers down/)
+import { newGame, solve, site, steps, names, play, connected } from './src/game.js'
+import { linesBG } from './src/lines.js'
+import voices from './src/voices.js'
+test('Вратата, заявката и касетите не прескачат началото', () => {
+  const s = newGame()
+  for (const p of ['door', 'module', 'tv'])
+    assert.equal(typeof solve(s, p, { choice: 'remote' }), 'string')
+  assert.equal(play(s, 3), false)
+  assert.deepEqual(s, newGame())
 })
-
-test('the Route board does not suggest an override after isolation', t => {
-  const ui = panel(t)
-  const s = { ...newGame(), stage: 5, originals: true, isolated: true }
-  equipment('map', s)
-  assert.equal(ui.meter.textContent, 'PAIR ISOLATED')
-  assert.match(ui.operation.textContent, /Patch bay/)
-  assert.doesNotMatch(ui.operation.textContent, /override/i)
+test('Подсказки, места и реплики', () => {
+  for (const [id, [p, goal, first, second, script = []]] of Object.entries(steps)) {
+    if (id === 'end') continue
+    assert.ok(names[p] && goal && first && second, id)
+    for (const n of script) if (typeof n === 'number') assert.ok(linesBG[n] && voices[n], n)
+  }
 })
-
-test('an open drawer changes the task even while inspecting unrelated equipment', t => {
-  const ui = panel(t)
-  const s = { ...newGame(), catch: true }
-  Object.assign(s, {briefed:true,power:true,checkedIn:true})
-  s.logs.Handover = 'read'
-  assert.equal(currentDuty(s).id, 'drawer')
-  equipment('radio', s)
-  s.drawer = true
-  equipment('radio', s)
-  assert.match(ui.operation.textContent, /open drawer/)
+test('Единствено вярно свързване', () => {
+  let count = 0
+  for (const from of ['○', '△', '□'])
+    for (const to of ['◉', '║', '∿'])
+      for (let level = 0; level <= 10; level++) if (connected({ from, to, level })) count++
+  assert.equal(count, 1)
+})
+test('Ранен ключ и отказ без разход', () => {
+  const s = newGame()
+  Object.assign(s, {
+    key: true,
+    step: 'decision',
+    energy: 40,
+    signal: true,
+    verified: true,
+    listened: true,
+    cover: true,
+  })
+  assert.ok(Array.isArray(solve(s, site(s), { choice: 'cancel' })))
+  assert.equal(s.energy, 40)
+  assert.equal(s.step, 'remote')
+  assert.equal(s.key, true)
 })

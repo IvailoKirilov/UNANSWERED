@@ -1,64 +1,60 @@
-# DOM events and defense guide
+# DOM събития • защита на UNANSWERED V6.2
 
-All registrations use native addEventListener in src/input.js, inside bind(game). There are **16 distinct event types** counting click once across all targets.
+Сцената е в canvas#world. Натиснатият пиксел няма собствен DOM елемент за телефона. В src/main.js функцията target() изпраща лъч от центъра на камерата с дължина 2.95 m. Отчита първата видима повърхност, включително преградите. Обхожда родителите ѝ до групата с идентификатор. press() предава намереното място на game.device.open(). От този момент работиш с реални HTML контроли във form#commands, поставен в dialog#device.
 
-| Category | Event | What to demonstrate |
-| --- | --- | --- |
-| Keyboard | keydown | Hold W and D. The Set stores physical event.code values. Auto-repeat is ignored. I toggles the log and Q leaves a panel. |
-| Keyboard | keyup | Release W while still holding D. Only D remains. Releasing F aborts a transmission. |
-| Mouse | mousemove | Move the mouse to turn. Inspect the radio and repeat. Relative movement now moves a dot over the equipment. |
-| Mouse | click | Start a shift, select a log entry or restart. |
-| Mouse | contextmenu | Right-click in close-up. preventDefault suppresses the browser menu while back() restores the room view. |
-| Pointer | pointerdown | Use an item immediately on press, or hold the primary button over SEND with F held on the linked channel. event.button filters other buttons. |
-| Pointer | pointerup | Release early to cancel. Listening on window also catches releases outside the canvas. |
-| Pointer | pointercancel | Browser interruption clears keys and transmission. To simulate during a hold, run document.querySelector('canvas').dispatchEvent(new PointerEvent('pointercancel')) in a timed console callback. |
-| Wheel | wheel | Point at TUNE and scroll both ways. Math.sign(deltaY) selects direction. passive false permits preventDefault during inspection. |
-| Form | input | Drag the sliders in settings. Each step reads event.target.value and updates sensitivity or gain immediately. |
-| Form | change | Release the volume slider after moving it. The committed value triggers one sample tone. Selecting a rendering preset calls game.resize() and resizes the colour, depth and effect buffers. |
-| Window | blur | Switch windows while moving. The game pauses and clears held inputs. |
-| Window | resize | Resize the browser. The camera aspect, projection and canvas size follow the viewport. |
-| Pointer lock | pointerlockchange | Start and press Esc. Loss of lock pauses except while intentionally reading the log. |
-| Pointer lock | pointerlockerror | In a browser that blocks pointer lock, show edge turning. A rejected request promise is handled too. |
-| Dialog | cancel | Press Esc in the field log. Default dismissal is prevented so the same close and input recovery path runs as for I. |
+## Събития и демонстрации
 
-## One click through nested elements
+Всички файлове в таблицата са в src. Регистрацията е чрез addEventListener.
 
-Open the log with I. In developer tools place breakpoints inside the three click handlers in bind(game). Click the **text** of Appointment.
+| Събитие | Файл | Опитай при защита |
+|---|---|---|
+| keydown | input.js, equipment.js, menu.js, main.js | W и D за диагонал, E за оглед или пластина, стрелки в менюто, T в касета. event.code сочи физически клавиш и при българска подредба. |
+| keyup | input.js, equipment.js | Пусни W, после E. Първото премахва клавиш от Set, второто освобождава пластината. |
+| mousemove | input.js | Мести мишката при заключен показалец. movementX и movementY са промени спрямо миналото положение. |
+| click | equipment.js, input.js, menu.js | Избери картонче, запис от дневника или раздел в настройките. |
+| contextmenu | input.js | Десен клик над сцената. preventDefault спира менюто на браузъра. |
+| pointerdown | input.js, equipment.js | Ляв бутон над уред или започване на предаване. setPointerCapture пази същия pointerId. |
+| pointerup | equipment.js | Пусни бутона за предаване преди 600 ms. Няма завършена проба. |
+| pointercancel | equipment.js | Прекъснат от системата жест изчиства таймера като при отпускане. |
+| pointermove | input.js | Движението на показалеца връща избледняващия надпис за пауза. |
+| pointerenter | menu.js | Посочи различно действие в главното меню, сменя се изборът. |
+| pointerover | menu.js | Премини между бутони за звуков отклик. relatedTarget предотвратява повторение над вложена икона. |
+| input | equipment.js, input.js, menu.js | Плъзгай настройката за четири ноти, търси в дневника и променяй звука в реално време. |
+| change | equipment.js, input.js | Смени изхода на модула и чуй пробата. Промени зрителното поле. |
+| submit | equipment.js | Подай формуляр. preventDefault оставя страницата отворена. FormData събира текущите стойности. |
+| wheel | equipment.js | При местно отключване завърти селектора. passive:false позволява preventDefault да спре превъртането на страницата. |
+| resize | input.js → main.js | Промени размера на прозореца. resize() обновява aspect, проекцията и размера на буферите. |
+| blur | input.js | Смени прозореца при движение. Нулират се клавишите и скоростта. |
+| visibilitychange | input.js | Смени раздела. Скритата страница спира играта и звука. |
+| pointerlockchange | input.js | Esc в стаята отключва показалеца и влиза в пауза. При уред и дневник освобождаването е очаквано. |
+| pointerlockerror | input.js | При отказ на браузъра остава управление със стрелки и поглед към края на екрана. |
+| cancel | input.js, equipment.js | Esc в дневника или панела изпълнява същото възстановяване като бутона за затваряне. |
+| close | menu.js | Затвори настройки при пауза и чуй как миксерът се изключва. |
+| focus | menu.js | Tab придвижва фокуса и активния ред. |
+| dragstart | equipment.js | Хвани запис от контролната ролка. Индексът остава в selected. |
+| dragover | equipment.js | Само над поле .slot preventDefault разрешава пускането. |
+| drop | equipment.js | Пусни върху позиция. assign премахва дублирането. Същото става с два клика. |
+| timeupdate | main.js | Докато върви MP3, напредъкът следва currentTime / duration. |
+| ended | main.js | След края на гласова реплика advance() показва следващия субтитър. С E можеш да я прекъснеш. |
 
-1. The path descends through dialog#log → div.binder → aside → div#items → button → span. The dialog listener registered with true runs in capture before the target, playing a click tone. event.target is the span and event.currentTarget is the dialog. Inspect event.eventPhase, which is 1 here.
-2. The event reaches the span, then bubbles back through the button to #items. At this listener eventPhase is 3. The target stays the span while currentTarget is now #items. Clicking button padding instead makes the button the target.
-3. The #items listener uses target.closest('button[data-name]') to find the evidence button, loops over currentTarget.children to mark the selection, and reads the matching state.logs entry. This is delegation. The log recreates its buttons on every opening, so one stable parent listener serves future items too.
-4. stopPropagation stops the return trip before the dialog's bubbling reset handler. It cannot undo capture. Click blank dialog space to see the reset run. For a live experiment, temporarily comment out stopPropagation and observe the highlight immediately disappear after selection. Restore the line.
+## Прихващане, изплуване и делегиране
 
-preventDefault cancels a browser action. It does not stop the event travelling. stopPropagation stops further travel without cancelling a default action.
+Отвори конзолата и включи Verbose. В архива щракни върху текста на бутон. В src/equipment.js постави точки на прекъсване на двата console.debug.
 
-## How DOM input reaches the room
+1. Прихващане (capturing). Пътят слиза от window през document и dialog до form → button → span. Третият аргумент true на panel.addEventListener включва прихващането. event.target е span, event.currentTarget е dialog. event.eventPhase е 1. Защитната проверка при зает разговор може да прекрати и стандартното действие, и разпространението.
+2. След достигане на целта събитието се връща нагоре (bubbling). В обработчика на формата event.currentTarget вече е form, event.target остава span. event.eventPhase е 3. closest('button') открива бутона и dataset.do определя действието.
+3. Това е делегиране. Само един слушател обработва различните бутони, включително създадените по-късно със смяна на innerHTML. Същият принцип работи за #items в дневника.
+4. Видим пример за stopPropagation има в src/input.js. Избери текст на запис. Прихващането в диалога вече е пуснало звук, #items маркира записа и спира пътя нагоре преди общия обработчик да премахне маркировката. Коментирай временно този stopPropagation и повтори. Маркировката изчезва. Върни реда. preventDefault отменя стандартно действие като навигация при submit, а stopPropagation спира разпространението между елементите.
 
-Three.js meshes are JavaScript objects inside one canvas. They are not separate DOM elements. In main.js, target() sends a ray through the centre dot or the close-up cursor. The nearest visible surface wins even if it is scenery. It walks the mesh parents for userData.id and userData.panel. A closed locker therefore blocks its contents. Normal reach is 2.55 m. Inspection confines actions to the selected panel.
+## Комбинации
 
-- The breaker and clock require keydown for F **before** click. use() samples keys.has('KeyF') and passes safe to act(). keyup removes permission.
-- The receiver combines mousemove, wheel and pointerdown. LISTEN reads the current channel. Clicking first gives different feedback.
-- Dispatch combines keydown, pointerdown and elapsed frame time. Leaving SEND, pointerup, pointercancel, opening the log or releasing F cancels progress. The two-second check is in hud() in main.js. An ordinary click cannot dispatch.
-- walk(dt) normalizes the WASD vector, rotates by yaw and multiplies by speed and elapsed seconds. Diagonal movement has the same speed. The frame step is capped at 100 ms after stalls. Resolve circle contact against rectangles in substeps to slide along furniture. Pitch is limited to avoid flipping. Mouse deltas already represent distance travelled and are not multiplied by dt.
+- Пластината изисква keydown E → click върху рафта преди keyup. Опитай първо в обратен ред.
+- При връзката смени изводите (change), премести плъзгача (input) и подай пробата (submit). Грешен опит не изразходва заряд.
+- При ролката dragstart → dragover → drop подрежда записите. Изборът на доказателство и submit потвърждават реда.
+- При S-4 избери режим, завърти с wheel или бутон и потвърди със submit. Покажи червена и зелена индикация.
 
-## Small change for the defense
+## Движение и общо състояние
 
-In src/game.js change bursts[4] from '.--.' to '-..-' and reload the development build. The audio, written clue and validator all read this same constant. Run npm test, demonstrate the altered archive sequence, then revert. For a faster demo, change the speed multiplier in walk from 1.88 to 1.6 and compare movement.
+В main.js walk(dt) нормализира локалния вектор, завърта го около Y според yaw и плавно доближава текущата скорост до желаната. Умножението по секундите между кадрите пази скоростта. Малки подстъпки и resolveBody от motion.js избутват кръг от най-близката точка на всеки правоъгълник. Тангенциалното движение остава, което позволява плъзгане. Делтите на мишката вече са разстояния, затова не се умножават отново по dt.
 
-## Comparing evidence
-
-Open a log entry, press Pin note, and open another. The first entry appears below the second. In src/input.js the pin button calls stopPropagation() so the dialog’s bubble handler cannot immediately clear the selected entry. Its capture listener has already run. The Set stores record titles and compare() gets the current text from shared state. Close and reopen the log to see that pins persist.
-
-Request hint and Show solution are two deliberate clicks on the same button. The first uses the current objective and the second reads solution() from src/game.js. Opening the log again resets the button. Neither click changes puzzle state.
-
-## Dialogue and dispatch
-
-In src/input.js, KeyE and the primary pointer button call game.press(). In src/main.js, press() checks the dialogue first. A press advances one caption and returns immediately, so that same press cannot touch a button behind the caption. Demonstrate it with the welcome letter.
-
-During Viktor’s first two recordings, SEND replies once on the selected channel. In the present, a dispatch requires F plus a sustained press. Releasing either control, aiming off SEND, pausing or opening the log cancels the hold. After dispatch, one final press answers Elena.
-
-## HD field log and timekeeping
-
-In src/input.js the search field uses the native input event. Open the field log and type a title fragment or file number. The handler reads event.currentTarget.value and hides nonmatching buttons without changing their original file numbers or the delegated click listener. Type the letter i while searching to demonstrate why the window keydown listener checks event.target before applying the log shortcut. Click Close to return to the room.
-
-The visibilitychange listener pauses a hidden tab. A key, pointer movement, pointer press or wheel event updates the last activity timestamp. The frame loop in src/main.js uses it to stop counting long idle periods without changing puzzle state.
+В game.js проследи newGame → site → solve → enter. step избира ред от steps. Невалиден отговор връща текст, успехът връща масив реплики. При касета play пази момента на връщане, eject го възстановява. За демонстрация смени turns от 4 на 3 и отвори инструкцията S-4. Проверката и лампата използват същата константа. Върни 4 преди защита, защото репликата на Виктор и тестът описват четири деления.

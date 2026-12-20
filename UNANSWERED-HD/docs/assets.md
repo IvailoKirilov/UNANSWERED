@@ -1,4 +1,13 @@
-# HD assets and rendering
+# Технологии, ресурси и принос на AI
+
+Текстът и сюжетът са адаптирани от предоставения UNANSWERED Story V6.2 BG. Основата е съществуващият HD проект UNANSWERED. Three.js 0.180.0 рисува триизмерното пространство, Vite 7.2.2 пакетира JavaScript, CSS, изображенията и звука. Лицензът на Three.js е в THREE-LICENSE.txt. Версиите са заключени в package-lock.json.
+
+- OpenAI Codex / ChatGPT е използван за програмиране, моделиране чрез процедурна геометрия, адаптация на диалога, дизайн на пъзели, документиране и проверки с Node и Playwright в Edge.
+- OpenAI ImageGen е използван за оригиналния пейзаж в src/relay.png. Той се вижда в менюто и във въвеждащия кадър.
+- Българските реплики са локално синтезирани от предоставения текст чрез eSpeak NG (@echogarden/espeak-ng-emscripten 0.3.5) и кодирани чрез @breezystack/lamejs. В играта са вградени резултатните MP3 записи. Няма услуга за озвучаване по време на игра. Гласовете са синтетични и не имитират конкретни актьори.
+- Дъждът, шумовете и тоновете са генерирани с Web Audio API. В src/wings.js са допълнителните помещения, шкафове, легло, количка, стол, камера и принтер.
+
+## HD assets and rendering
 
 ## Station models
 
@@ -7,7 +16,7 @@ The station geometry is original and generated locally with Three.js. This editi
 - src/workshop.js builds the Northline R–8 receiver, microphone, CV–14 television, clock, lamps, desk, ledgers, paper stack, wastebasket, shelving, field kit, fuel cans and cartons. Change a dimension in the relevant function to alter its mesh. The batch step combines fixed parts by material within each parent group. The dial, needle, hands and drawer retain independent transforms.
 - A seeded wear texture controls surface roughness and fine relief on metal and resin. Bevels receive wear through vertex colour. Wood and painted steel use object-space UVs and the base maps below. The scales and clock face are drawn on canvas.
 - src/models.js generates the survey print from an elevation field. Changing the print leaves the graph and clickable terminals in src/room.js intact.
-- src/interface.js presents the same game state on the equipment cards, records and pause screen. The overlays use native HTML and CSS.
+- src/equipment.js and src/interface.js present the same game state on the equipment cards, records and pause screen. The overlays use native HTML and CSS.
 
 The surface maps and forest panorama use [Poly Haven CC0 assets](https://polyhaven.com/license). Local copies are in src/maps.
 

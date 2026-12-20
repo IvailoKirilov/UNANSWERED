@@ -1,1 +1,4 @@
-export default {assetsInclude:['**/*.glb'],build:{target:'esnext',chunkSizeWarningLimit:55000}}
+export default {
+  assetsInclude: ['**/*.glb'],
+  build: { assetsInlineLimit: 3000000, target: 'esnext', chunkSizeWarningLimit: 55000 },
+}

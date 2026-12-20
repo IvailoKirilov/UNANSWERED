@@ -616,7 +616,7 @@ export function workshop({ group, label, texture }) {
       label(can, 0, 0.215, 0.145, 0.116, 0.048, 'FUEL', '#962c19')
     }
     for (const [y, title] of [
-      [0.63, 'CLOSED   /   1989'],
+      [0.63, 'CLOSED   /   1988'],
       [1.83, 'PERSONNEL   •   04'],
     ]) {
       const carton = group(rack, -0.05, y, 0, y > 1 ? 0.071 : -0.045)

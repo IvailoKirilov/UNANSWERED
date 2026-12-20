@@ -1,44 +1,32 @@
-# UNANSWERED
+# UNANSWERED — HD V6.2 BG
 
-A first-person psychological horror escape room built with Three.js, native DOM events and Web Audio.
+**17 November 1988, Station 04, Sever industrial complex.** On your first night shift you inherit Viktor’s desk, his unfinished paperwork and three VHS recordings. Reconstruct what happened to Elena before another call comes in.
 
-![Forest Relay 06 at night](Menu-HD.png)
+![Station 04 at night](UNANSWERED-HD/src/relay.png)
 
-**22 November 1991.** Your first night shift at Forest Relay 06 begins with a closed incident and an unanswered emergency call. Step inside the previous operator’s VHS recordings, compare the past with the equipment in front of you, and decide what to do when the line opens again.
+## Play
 
-## Play offline
+On this branch, choose Code → Download ZIP, extract it, then open **UNANSWERED-HD/UNANSWERED-HD.html** in a desktop browser with WebGL 2. Select **Започни смяна** and allow mouse capture. The game has Bulgarian subtitles and synthesized Bulgarian voices. It uses flashing lights and radio noise.
 
-Download the repository using **Code → Download ZIP**, extract it and open one of the files below in a desktop browser with WebGL 2.
+Move with WASD, look with the mouse, interact or advance dialogue with E or click, open the journal and map with I, close equipment with Q and pause with P. Progress lasts until reload. The [original low-poly edition](UNANSWERED/README.md) is separate. Older comparison pages and screenshots in the repository root predate V6.2.
 
-| Edition | File to open | What to expect |
-| --- | --- | --- |
-| [HD](UNANSWERED-HD/README.md) | `UNANSWERED-HD/UNANSWERED-HD.html` | Four recordings, expanded puzzles, custom instruments, detailed surfaces and lighting |
-| [Low poly](UNANSWERED/README.md) | `UNANSWERED/UNANSWERED.html` | The original three-tape route with simpler geometry |
+## Develop
 
-Select **Begin shift** and allow mouse control. Move with **WASD**, look with the mouse, click to interact, use the wheel to tune, press **Q** to step back and **I** to read the field log. The game uses flickering lights and radio noise.
+[Start with the branch handoff](UNANSWERED-HD/docs/development.md) for the change history, source map, audio workflow and remaining validation. Use Node.js 22.12 or newer.
 
-Open `Compare.html` locally to compare the two editions.
-
-![HD station interior](Station-HD.png)
-
-## Development
-
-Each edition is a separate Vite project. Run the following in a terminal with Node.js 22.12 or newer and npm installed. For the original edition, change the folder to `UNANSWERED`.
-
-```sh
-cd UNANSWERED-HD
+~~~sh
+git clone --branch hd/v6.2-bg https://github.com/IvailoKirilov/UNANSWERED.git
+cd UNANSWERED/UNANSWERED-HD
 npm ci
 npm test
 npm run dev
-```
+~~~
 
-Run `npm run build` followed by `node standalone.js` to regenerate the offline HTML.
+## Bulgarian project documentation
 
-## Project notes
-
-- [DOM events and demonstration guide](UNANSWERED-HD/docs/dom-events.md)
-- [Models, materials and credits](UNANSWERED-HD/docs/assets.md)
-- [Playtest notes](UNANSWERED-HD/docs/playtest.md)
-- [Puzzle solutions — spoilers](UNANSWERED-HD/docs/puzzles.md)
-
-Developed with assistance from OpenAI Codex. Each edition includes its own documentation and the Three.js license.
+- [Installation and controls](UNANSWERED-HD/README.md)
+- [DOM events and defense examples](UNANSWERED-HD/docs/dom-events.md)
+- [Assignment checklist](UNANSWERED-HD/docs/checklist.md)
+- [Assets, licenses and AI credits](UNANSWERED-HD/docs/assets.md)
+- [Test results and limitations](UNANSWERED-HD/docs/playtest.md)
+- [Puzzle walkthrough with ending spoilers](UNANSWERED-HD/docs/puzzles.md)

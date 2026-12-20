@@ -21,7 +21,7 @@ export function resolveBody(p, boxes) {
         else p.x = gap === p.x - left ? left - radius : right + radius
       }
     }
-    p.x = clamp(p.x, -3.57, 3.57)
+    p.x = clamp(p.x, -7.28, 7.28)
     p.z = clamp(p.z, -3.05, 3.05)
   }
 }

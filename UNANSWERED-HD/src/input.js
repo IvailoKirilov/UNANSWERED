@@ -1,12 +1,20 @@
-import { solution } from './game.js'
+import { steps } from './game.js'
 import { sheet, holdScreen } from './interface.js'
-import { audio, mute, tone } from './audio.js'
+import { audio, mute, menuSound } from './audio.js'
+import { bindMenu } from './menu.js'
 const $ = (id) => document.getElementById(id)
 export function bind(game) {
   const canvas = $('world'),
     log = $('log'),
     items = $('items'),
     keys = game.keys
+  game.resume = start
+  game.release = () => {
+    clear()
+    if (document.pointerLockElement) document.exitPointerLock()
+  }
+  const device = $('device')
+  const resetMenu = bindMenu(game)
   let fallback = false,
     locking = false
   function clear() {
@@ -15,24 +23,28 @@ export function bind(game) {
   }
   function pause() {
     clear()
+    locking = false
     if (log.open) log.close()
+    if (device.open) game.device.abort()
+    game.pauseVoice()
     if (!game.running) return
     game.running = false
     mute()
     $('hud').hidden = true
     $('menu').hidden = false
     holdScreen(game)
-    $('start').textContent = 'Resume shift'
+    resetMenu()
+    $('start').textContent = 'Продължи'
     $('restart').hidden = false
     if (document.pointerLockElement) document.exitPointerLock()
   }
   function start() {
     document.body.classList.remove('paused')
-    $('menu').querySelector('details').open = false
     game.running = true
     $('hud').hidden = false
     $('menu').hidden = true
-    audio($('sound').value)
+    audio()
+    game.onStart()
     if (document.pointerLockElement !== canvas) {
       locking = true
       try {
@@ -47,28 +59,32 @@ export function bind(game) {
     locking = false
     fallback = true
     game.free = true
-    game.say('Mouse capture blocked. Move to an edge to turn or use arrows. P then Resume retries.')
+    game.say('Използвай стрелките за поглед. P и Продължи за нов опит.')
   }
   $('start').addEventListener('click', start)
-  $('restart').addEventListener('click', () => location.reload())
-  $('speed').addEventListener('input', (event) => (game.speed = event.target.value * 0.000175))
-  $('sound').addEventListener('input', (event) => audio(event.target.value))
-  $('sound').addEventListener('change', () => tone(500))
   document.addEventListener('pointerlockerror', unlocked)
   document.addEventListener('pointerlockchange', () => {
+    // Събитието за освобождаване може да пристигне след бързо затваряне на форма.
+    if (!document.pointerLockElement && locking) return
     locking = false
     clear()
     if (document.pointerLockElement === canvas) {
       fallback = game.free = false
-      if (!game.focus) game.cursor(innerWidth / 2, innerHeight / 2)
-      if (!game.running || log.open) document.exitPointerLock()
-    } else if (!log.open && !fallback) pause()
+      game.cursor()
+      if (!game.running || log.open || device.open) document.exitPointerLock()
+    } else if (!log.open && !device.open && !fallback) pause()
   })
-  window.addEventListener('blur', pause)
+  window.addEventListener('blur', () => {
+    pause()
+    mute()
+  })
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause()
+    if (document.hidden) {
+      pause()
+      mute()
+    }
   })
-  // Count time spent reading clues, but stop the shift clock after extended inactivity.
+  // Активността връща подсказката за пауза.
   function activity() {
     game.lastInput = performance.now()
   }
@@ -78,16 +94,18 @@ export function bind(game) {
   window.addEventListener('wheel', activity, { passive: true })
   window.addEventListener('resize', game.resize)
 
-  // The field log releases the mouse. Closing it is a fresh user gesture.
-  // Keep the original text in the shared log, even when comparing several shifts.
+  // Дневникът освобождава мишката. Затварянето му е нов потребителски жест.
+  // Закачаме заглавия. Текстът винаги идва от общия дневник.
   const pinned = new Set()
   let current = null
+  let pinsOnly = false
   function compare() {
+    $('pinCount').textContent = pinned.size
+    filterFiles()
     $('pin').hidden = !current
-    $('pin').textContent = pinned.has(current) ? 'Unpin' : 'Pin note'
+    $('pin').textContent = pinned.has(current) ? 'Откачи' : 'Закачи'
     $('clippings').replaceChildren()
-    for (const b of items.children)
-      b.classList.toggle('pinned', pinned.has(b.dataset.name))
+    for (const b of items.children) b.classList.toggle('pinned', pinned.has(b.dataset.name))
     for (const name of pinned) {
       if (name === current) continue
       const note = document.createElement('section')
@@ -111,31 +129,50 @@ export function bind(game) {
   })
   // Search only records already collected. Keep their original file numbers.
   const search = $('findFile')
-  search.addEventListener('input', (event) => {
-    const query = event.currentTarget.value.trim().toLowerCase()
+  function filterFiles() {
+    const query = search.value.trim().toLowerCase()
     for (const file of items.children) {
-      file.hidden = !(file.dataset.page + ' ' + file.dataset.name.toLowerCase()).includes(query)
+      file.hidden =
+        (pinsOnly && !pinned.has(file.dataset.name)) ||
+        !(file.dataset.page + ' ' + file.dataset.name.toLowerCase()).includes(query)
     }
-    items.scrollTop = 0
     $('noFiles').hidden = !!items.querySelector('button:not([hidden])')
+  }
+  search.addEventListener('input', () => {
+    filterFiles()
+    items.scrollTop = 0
   })
+  function filterByPin(value) {
+    pinsOnly = value
+    $('pins').setAttribute('aria-pressed', value)
+    $('allFiles').setAttribute('aria-pressed', !value)
+    filterFiles()
+  }
+  $('allFiles').addEventListener('click', () => filterByPin(false))
+  $('pins').addEventListener('click', () => filterByPin(true))
   let hinted = false
   function toggleLog() {
     if (log.open) {
+      menuSound('press')
       log.close()
       if (game.running) start()
       return
     }
     clear()
     hinted = false
-    $('hint').textContent = 'Request hint'
+    $('hint').textContent = 'Насока'
+    menuSound('page')
     log.showModal()
+    $('bag').classList.remove('new')
+    $('bag').dataset.files = Object.keys(game.state.logs).length
     if (document.pointerLockElement) document.exitPointerLock()
     search.value = ''
     $('noFiles').hidden = true
     items.replaceChildren()
     items.scrollTop = 0
     const files = Object.keys(game.state.logs)
+    $('count').textContent = files.length
+    filterByPin(false)
     let number = files.length
     for (const name of files.reverse()) {
       const b = document.createElement('button')
@@ -146,7 +183,7 @@ export function bind(game) {
       b.append(span)
       items.append(b)
     }
-    showPage('Current duty', game.goal(), game.state)
+    showPage('Задача', game.goal(), game.state)
     items.focus()
   }
   $('close').addEventListener('click', toggleLog)
@@ -154,47 +191,43 @@ export function bind(game) {
     event.preventDefault()
     toggleLog()
   })
-  $('done').addEventListener('click', () => {
-    $('menu').querySelector('details').open = false
-    $('menu').querySelector('summary').focus()
-  })
-  $('duty').addEventListener('click', () => showPage('Current duty', game.goal(), game.state))
+  $('duty').addEventListener('click', () => showPage('Задача', game.goal(), game.state))
   // A second deliberate click reveals the current step. Reading evidence never requests help.
   $('hint').addEventListener('click', () => {
-    showPage(hinted ? 'Worked solution' : 'Operator handbook',
-      hinted ? solution(game.state) : game.goal(true), game.state)
+    showPage(
+      hinted ? 'Втора насока' : 'Насока',
+      hinted ? steps[game.state.step][3] : game.goal(true),
+      game.state,
+    )
     hinted = true
-    $('hint').textContent = 'Show solution'
+    $('hint').textContent = 'Втора насока'
   })
-  // Capture travels down before the click reaches a nested label.
+  // Прихващането стига до диалога преди вложения span.
   log.addEventListener(
     'click',
     (event) => {
-      if (event.target.closest('button')) tone(380)
+      if (event.target.closest('button:not(#close)'))
+        menuSound(event.target.closest('#pin') ? 'press' : 'page')
     },
     true,
   )
-  // One bubbling listener handles every dynamically added evidence button.
+  // Делегиране при изплуване на клика от динамично добавен бутон.
   items.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-name]')
     if (!button) return
     for (const b of event.currentTarget.children) b.classList.toggle('selected', b === button)
-    showPage(
-      button.dataset.name,
-      game.state.logs[button.dataset.name],
-      game.state,
-      button.dataset.page,
-    )
-    event.stopPropagation() // Keep this selection out of the parent reset handler.
+    showPage(button.dataset.name, game.state.logs[button.dataset.name], game.state, button.dataset.page)
+    event.stopPropagation() // Спираме общото изчистване на избора в родителя.
   })
-  log.addEventListener('click', () => {
+  log.addEventListener('click', (event) => {
+    if (event.target.closest('.filters,#findFile,.sheet')) return
     for (const b of items.children) b.classList.remove('selected')
   })
   function active() {
-    return game.running && !log.open && !game.busy
+    return game.running && !log.open && !device.open
   }
   window.addEventListener('keydown', (event) => {
-    if (!game.running || event.repeat) return
+    if (!game.running || device.open || event.repeat) return
     // Typing the letter i in a title must not dismiss the log.
     if (event.target === search) return
     if (event.code === 'KeyI' && !game.busy) {
@@ -206,51 +239,23 @@ export function bind(game) {
       pause()
       return
     }
-    if (event.code === 'KeyE') game.press()
-    if (game.focus && ['BracketLeft', 'BracketRight'].includes(event.code))
-      game.use(event.code === 'BracketLeft' ? -1 : 1)
-    if (event.code === 'KeyQ') game.back()
-    keys.add(event.code) // WASD is sampled per frame. F must still be held at activation.
-  })
-  window.addEventListener('keyup', (event) => {
-    keys.delete(event.code)
-    if (event.code === 'KeyF' || event.code === 'KeyE') game.cancel()
-  })
-  // Relative input remains unbounded under Pointer Lock. Embedded viewers can deny it.
-  canvas.addEventListener('mousemove', (event) => {
-    if (!active()) return
-    if (document.pointerLockElement === canvas) game.look(event.movementX, event.movementY)
-    else if (fallback) {
-      game.cursor(event.clientX, event.clientY)
-      if (!game.focus) game.edge(event.clientX, event.clientY)
+    if (event.code === 'KeyE') {
+      game.press()
+      return
     }
+    if (game.busy) return
+    keys.add(event.code)
   })
-  // Pointer down starts a sustained transmission. Release or cancellation aborts it.
+  window.addEventListener('keyup', (event) => keys.delete(event.code))
+  canvas.addEventListener('mousemove', (event) => {
+    if (!active() || game.busy) return
+    if (document.pointerLockElement === canvas) game.look(event.movementX, event.movementY)
+    else if (fallback) game.edge(event.clientX, event.clientY)
+  })
   canvas.addEventListener('pointerdown', (event) => {
-    if (!active() || event.button !== 0) return
-    if (fallback) game.cursor(event.clientX, event.clientY)
-    game.press()
+    if (active() && event.button === 0) game.press()
   })
-  window.addEventListener('pointerup', () => {
-    game.cancel()
-  })
-  canvas.addEventListener('pointercancel', clear)
-  canvas.addEventListener('contextmenu', (event) => {
-    event.preventDefault()
-    if (active()) game.back()
-  })
-  let lastWheel = -Infinity
-  canvas.addEventListener(
-    'wheel',
-    (event) => {
-      if (!active() || !game.focus) return
-      event.preventDefault() // The wheel turns a 3D dial without scrolling the document.
-      if (!event.deltaY || event.timeStamp - lastWheel < 65) return
-      lastWheel = event.timeStamp
-      game.use(Math.sign(event.deltaY))
-    },
-    { passive: false },
-  )
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault())
   $('fov').addEventListener('change', game.resize)
   $('quality').addEventListener('change', game.resize)
   return pause

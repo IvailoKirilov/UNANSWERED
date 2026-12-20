@@ -126,7 +126,7 @@ export function background(N) {
     outside(t, s)
     wet.visible = s.ending !== "Answered"
     wet.material.uniforms.time.value = (s.stage >= 8 && !s.ending) ? -t : t
-    m.material.color.setHex((s.stage >= 8 && !s.ending) ? 0x973b26 : s.past === 1 ? 0x85a4ba : 0x8bc1e5)
+    m.material.color.setHex((s.stage >= 8 && !s.ending) ? 0x973b26 : s.past === 2 ? 0x85a4ba : 0x8bc1e5)
   }
 }
 export function lighting(scene, N) {
@@ -175,7 +175,7 @@ export function lighting(scene, N) {
     const desk = Number(s.drawer && !s.past) + 2 * Number(!s.stage && !s.past)
     deskShadows(desk, now)
     roomShadows([desk, s.cabinet && !s.past, s.past, s.stage, s.archive, s.key, s.fuse, s.test].join(), now)
-    back.intensity = s.past === 1 ? 10 : s.past === 3 ? 2.3 : 6.5
-    ceiling.intensity = s.past === 1 ? 17 : s.past === 3 ? 1.6 : s.stage >= 8 ? 2.1 : 4.9
+    back.intensity = s.past === 2 ? 10 : s.past === 3 ? 2.3 : 6.5
+    ceiling.intensity = s.past === 2 ? 17 : s.past === 3 ? 1.6 : s.stage >= 8 ? 2.1 : 4.9
   }
 }

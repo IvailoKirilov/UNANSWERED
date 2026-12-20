@@ -127,7 +127,7 @@ export function forest(N) {
   beacon.material.color.multiplyScalar(7)
   beacon.position.copy(joint(1, 4))
   yard.add(beacon)
-  // A second bank of lit station windows gradually approaches on the fourth tape.
+  // A second bank of lit station windows gradually approaches during the outage.
   const copy = new T.Group()
   yard.add(copy)
   function slab(x, y, z, w, h, d, c) {
@@ -144,7 +144,7 @@ export function forest(N) {
   return (t, s) => {
     windTime.value = t
     copy.visible = s.stage >= 8 && !s.ending
-    copy.position.set(0, 0, -5.7 + s.echo.length * 0.93)
+    copy.position.set(0, 0, -5.7 + Math.sin(t*.21) * 0.93)
     beacon.visible = s.past === 3 || t % 3 < 0.45
   }
 }

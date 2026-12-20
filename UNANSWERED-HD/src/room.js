@@ -1,3 +1,4 @@
+import { wings } from './wings.js'
 import { batchFixed, localLighting, indexSurface } from './rendering.js'
 import { lettering } from './lettering.js'
 import { weather } from './weather.js'
@@ -7,7 +8,18 @@ import { editor } from './editor.js'
 import { instruments } from './instruments.js'
 import { finish, soften, background, lighting } from './hd.js'
 import * as T from 'three'
-import { display, ringing, lampMode, litSite, edges, amps, lines, radioDisplay, towers, tape } from './game.js'
+import {
+  display,
+  ringing,
+  lampMode,
+  litSite,
+  edges,
+  amps,
+  lines,
+  radioDisplay,
+  towers,
+  tape,
+} from './game.js'
 
 import { dressStation } from './models.js'
 export function room(scene, s) {
@@ -198,22 +210,32 @@ export function room(scene, s) {
   box(scene, 0, 3.26, 0, 8, 0.12, 7, iron)
   const walls = [
     group(scene, 0, 0, -3.5),
-    group(scene, 4, 0, 0, -Math.PI / 2),
+    group(scene, 7.6, 0, 0, -Math.PI / 2),
     group(scene, 0, 0, 3.5, Math.PI),
-    group(scene, -4, 0, 0, Math.PI / 2),
+    group(scene, -7.6, 0, 0, Math.PI / 2),
   ]
   const [N, E, S, W] = walls
   walls.forEach((p, i) => {
     const w = i % 2 ? 7 : 8
-    if (i) box(p, 0, 1.6, -0.06, w, 3.2, 0.12, plaster)
+    if (p === S) {
+      box(p, -2.81, 1.6, -0.06, 2.38, 3.2, 0.12, plaster)
+      box(p, 1.82, 1.6, -0.06, 4.36, 3.2, 0.12, plaster)
+      box(p, -0.99, 2.73, -0.06, 1.26, 0.94, 0.12, plaster)
+    } else if (i) box(p, 0, 1.6, -0.06, w, 3.2, 0.12, plaster)
     else {
       box(p, 0, 0.54, -0.06, 8, 1.08, 0.12, plaster)
       box(p, 0, 2.95, -0.06, 8, 0.5, 0.12, plaster)
       for (const a of [-1, 1]) box(p, a * 3.2, 1.89, -0.06, 1.6, 1.62, 0.12, plaster)
     }
     for (let j = 0; j < w * 4; j++)
-      box(p, -w / 2 + j * 0.25 + 0.125, 0.51, 0.025, 0.244, 1.02, 0.06, wainscot)
-    for (const y of [0.08, 1.03, 3.09]) box(p, 0, y, 0.07, w, 0.09, 0.11, dark)
+      if (p !== S || j < 9 || j > 14)
+        box(p, -w / 2 + j * 0.25 + 0.125, 0.51, 0.025, 0.244, 1.02, 0.06, wainscot)
+    for (const y of [0.08, 1.03, 3.09]) {
+      if (p === S && y < 2) {
+        box(p, -2.81, y, 0.07, 2.38, 0.09, 0.11, dark)
+        box(p, 1.82, y, 0.07, 4.36, 0.09, 0.11, dark)
+      } else box(p, 0, y, 0.07, w, 0.09, 0.11, dark)
+    }
     for (let j = 0; j < 3; j++) box(p, 0, 2.84 + j * 0.05, 0.06, w, 0.026, 0.03, iron)
     for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) box(p, x, 1.6, 0.09, 0.14, 3.2, 0.16, pine)
   })
@@ -251,8 +273,28 @@ export function room(scene, s) {
     g.userData.id = 'vhs' + n
     soften(box(g, 0, 0, 0, 0.37, 0.075, 0.22, dark), 0.008)
     for (const a of [-1, 1]) cyl(g, a * 0.118, 0.04, 0, 0.044, 0.008, trim)
-    label(g, 0, 0, 0.1105, 0.32, 0.052, ['','22.08.89 / NIGHT SHIFT','06-26','23:47'][n], '#e1c897', '#251913')
-    label(g, 0, 0.038, 0, 0.17, 0.088, ['','22 AUG','06-26','23:47'][n], '#e1c897', '#251913').rotation.x = -Math.PI / 2
+    label(
+      g,
+      0,
+      0,
+      0.1105,
+      0.32,
+      0.052,
+      ['', '22.08.88 / NIGHT SHIFT', '06-26', '23:47'][n],
+      '#e1c897',
+      '#251913',
+    )
+    label(
+      g,
+      0,
+      0.038,
+      0,
+      0.17,
+      0.088,
+      ['', '22 AUG', '06-26', '23:47'][n],
+      '#e1c897',
+      '#251913',
+    ).rotation.x = -Math.PI / 2
     return g
   }
   label(drawer, 0.25, -0.071, -0.18, 0.153, 0.058, 'HELP', '#191815', '#ad8065').rotation.x =
@@ -262,7 +304,7 @@ export function room(scene, s) {
   lamp(N, -1.97, 1.405, 0.695, 0xff993b, 0.82, 2.7)
   const sheet = group(N, -2.14, 0.9235, 0.877, 0.16)
   sheet.userData.id = 'paper'
-  soften(box(sheet, 0, 0, 0, 0.42, 0.015, 0.52, tan), .005)
+  soften(box(sheet, 0, 0, 0, 0.42, 0.015, 0.52, tan), 0.005)
   // Rolled enamel rim, hollow interior and dark coffee surface.
   const enamel = new T.MeshPhysicalMaterial({ color: 0xe9d9b8, roughness: 0.26, clearcoat: 0.6 })
   const mug = new T.Mesh(
@@ -311,8 +353,8 @@ export function room(scene, s) {
   const directory = group(N, -0.687, 2.062, 0.178)
   directory.userData.id = 'directory'
   soften(box(directory, 0, 0, 0, 1.54, 0.32, 0.045, iron), 0.012)
-  label(directory, 0, 0.099, 0.023, 1.44, 0.084, 'FIELD   /   CHANNEL INDEX', '#873e20', '#ffdfae')
-  ;['PINE B', 'LAKE E', 'MILL C', 'HILL H', 'FIRE D', 'BASE A'].forEach((word, i) => {
+  label(directory, 0, 0.099, 0.023, 1.44, 0.084, 'ПОСТ   /   СЕВЕР', '#873e20', '#ffdfae')
+  ;['01', '02', '03', '04 ЦЕНТЪР', '05', '06 ВХОД'].forEach((word, i) => {
     label(
       directory,
       ((i % 3) - 1) * 0.48,
@@ -332,65 +374,76 @@ export function room(scene, s) {
   const { knob: mark, needle } = receiver(radio)
   soften(box(radio, 0, -0.254, -0.349, 1.285, 0.153, 0.699, green))
   soften(box(radio, 0.273, 0.408, -0.169, 0.651, 0.152, 0.334, dark))
-  screen(
-    radio,
-    0.273,
-    0.408,
-    0.011,
-    0.582,
-    0.119,
-    () => radioDisplay(s),
-    '#ffbd69',
-  )
+  screen(radio, 0.273, 0.408, 0.011, 0.582, 0.119, () => radioDisplay(s), '#ffbd69')
   button(radio, -0.449, -0.25, 0.25, 'LISTEN', 'listen')
-  button(radio, 0.092, -0.25, 0.253, 'FAULT', 'file')
+  button(radio, 0.092, -0.25, 0.253, 'CALL', 'file')
   button(radio, 0.422, -0.25, 0.243, 'SEND', 'send', red)
   label(radio, -0.175, -0.25, 0.001, 0.217, 0.063, 'TUNE ↑', '#29271f', '#fff0ad', 'tune')
-  wire(N, [
-    [.052, .966, .974],
-    [.085, .965, .981],
-    [.078, .965, 1.031],
-    [.042, .972, 1.053],
-  ], .008)
+  wire(
+    N,
+    [
+      [0.052, 0.966, 0.974],
+      [0.085, 0.965, 0.981],
+      [0.078, 0.965, 1.031],
+      [0.042, 0.972, 1.053],
+    ],
+    0.008,
+  )
   // Combined wall terminal and private line. The handset is a physical target.
-  const console04 = panel(N,'terminal',-3.10,1.81,.41,1.15,.84,green)
-  label(console04,0,.346,.004,.94,.062,'04    /    DUTY TERMINAL')
-  soften(box(console04,.117,.035,.026,.81,.51,.06,gunmetal),.024)
-  screen(console04,.117,.037,.06,.747,.394,()=>display(s))
-  button(console04,-.17,-.292,.235,'VERIFY','verify')
-  button(console04,.106,-.292,.22,'FILE','submit')
-  button(console04,.38,-.292,.22,'ERASE','erase',red)
-  const handset = group(console04,-.43,.017,.106)
+  const console04 = panel(N, 'terminal', -3.1, 1.81, 0.41, 1.15, 0.84, green)
+  label(console04, 0, 0.346, 0.004, 0.94, 0.062, '04    /    ТЕРМИНАЛ')
+  soften(box(console04, 0.117, 0.035, 0.026, 0.81, 0.51, 0.06, gunmetal), 0.024)
+  screen(console04, 0.117, 0.037, 0.06, 0.747, 0.394, () => display(s))
+  button(console04, -0.17, -0.292, 0.235, 'VERIFY', 'verify')
+  button(console04, 0.106, -0.292, 0.22, 'FILE', 'submit')
+  button(console04, 0.38, -0.292, 0.22, 'ERASE', 'erase', red)
+  const handset = group(console04, -0.43, 0.017, 0.106)
   handset.userData.id = 'phone'
-  soften(box(handset,0,0,.02,.092,.454,.102,dark),.038)
-  for(const a of [-1,1]){
-    soften(box(handset,0,a*.218,.012,.143,.13,.14,dark),.039)
-    cyl(handset,0,a*.227,-.042,.082,.049,iron,null,true)
-    for(let i=-2;i<=2;i++) box(handset,0,a*.217+i*.013,.082,.077,.005,.006,iron)
+  soften(box(handset, 0, 0, 0.02, 0.092, 0.454, 0.102, dark), 0.038)
+  for (const a of [-1, 1]) {
+    soften(box(handset, 0, a * 0.218, 0.012, 0.143, 0.13, 0.14, dark), 0.039)
+    cyl(handset, 0, a * 0.227, -0.042, 0.082, 0.049, iron, null, true)
+    for (let i = -2; i <= 2; i++)
+      box(handset, 0, a * 0.217 + i * 0.013, 0.082, 0.077, 0.005, 0.006, iron)
   }
-  label(console04,-.425,-.303,.005,.181,.045,'PHONE')
-  const callLight = cyl(console04,-.427,.346,.016,.026,.018,glow(0xff6319),null,true)
-  const cord = Array.from({length:110},(_,i)=>[-.437+.018*Math.sin(i),-.25-.003*i,.113+.018*Math.cos(i)])
-  wire(console04,[...cord,[-.39,-.63,.127],[-.32,-.53,.129],[-.32,-.409,.04]],.007,dark)
-  const overtime = group(N,-1.34,.919,.54)
-  for(let i=0;i<8;i++){
-    box(overtime,.025*Math.sin(i),i*.011,0,.34,.01,.41,tan).rotation.y = .3*Math.sin(i*4)
+  label(console04, -0.425, -0.303, 0.005, 0.181, 0.045, 'PHONE')
+  const callLight = cyl(console04, -0.427, 0.346, 0.016, 0.026, 0.018, glow(0xff6319), null, true)
+  const cord = Array.from({ length: 110 }, (_, i) => [
+    -0.437 + 0.018 * Math.sin(i),
+    -0.25 - 0.003 * i,
+    0.113 + 0.018 * Math.cos(i),
+  ])
+  wire(
+    console04,
+    [...cord, [-0.39, -0.63, 0.127], [-0.32, -0.53, 0.129], [-0.32, -0.409, 0.04]],
+    0.007,
+    dark,
+  )
+  const overtime = group(N, -1.34, 0.919, 0.54)
+  for (let i = 0; i < 8; i++) {
+    box(overtime, 0.025 * Math.sin(i), i * 0.011, 0, 0.34, 0.01, 0.41, tan).rotation.y =
+      0.3 * Math.sin(i * 4)
   }
-  label(overtime,0,.084,.03,.282,.076,'OVERDUE  /  06','#eddfc2','#752918').rotation.x=-Math.PI/2
+  label(overtime, 0, 0.084, 0.03, 0.282, 0.076, 'OVERDUE  /  06', '#eddfc2', '#752918').rotation.x =
+    -Math.PI / 2
   // Television
   const tv = group(N, 1.63, 0.914, 0.662, -0.17)
   tv.scale.setScalar(0.735)
   tv.userData.id = 'tv'
   television(tv)
   screen(tv, -0.14, 0.774, 0.369, 0.824, 0.635, (t) =>
-    s.ending ? (s.ending === 'Answered' ? '23:48|LINE CLEAR' : 'AV 1|NO SIGNAL')
-      : s.forwarded ? 'FOUR?|DO YOU HEAR ME'
+    s.ending
+      ? s.ending === 'Answered'
+        ? 'ПРИЕТО'
+        : 'AV 1|NO SIGNAL'
+      : s.step === 'roll'
+        ? '18.11.88|OP.04'
         : s.past
-          ? 'REC ●|' + String(Math.floor(t) % 60).padStart(2, '0') + ' SP'
+          ? '▶ 0' + s.past + '|' + String(Math.floor(t) % 60).padStart(2, '0') + ' SP'
           : tape(s)
             ? '▶  PLAY|TAPE 0' + tape(s)
             : s.stage >= 8
-              ? '23:47|OPERATOR 417'
+              ? 'OP.04|18.11.88'
               : 'AV 1|NO SIGNAL',
   )
   soften(box(tv, 0, 0.1, 0, 1.22, 0.19, 0.8, gunmetal), 0.021)
@@ -400,14 +453,14 @@ export function room(scene, s) {
   lamp(tv, -0.1, 0.68, 0.59, 0x51ffd0, 0.42, 2.5)
 
   const bus = panel(W, 'bus', -0.55, 1.53, 0.32, 1.6, 1.06, green)
-  label(bus, 0, 0.4, 0.0007, 1.18, 0.104, '04    /    EMERGENCY BUS')
+  label(bus, 0, 0.4, 0.0007, 1.18, 0.104, '04    /    ПРЕДПАЗИТЕЛИ')
   const switches = []
   for (let i = 0; i < 5; i++) {
     const n = [4, 2, 0, 1, 3][i],
       x = (i - 2) * 0.28
     label(bus, x, 0.23, 0.0007, 0.23, 0.077, lines[n] + ' ' + amps[n] + 'A')
-    soften(box(bus, x, 0.028, 0.024, 0.15, 0.25, 0.04, dark, 'line' + n), .012)
-    switches[n] = soften(box(bus, x, 0, 0.09, 0.124, 0.092, 0.113, tan, 'line' + n), .017)
+    soften(box(bus, x, 0.028, 0.024, 0.15, 0.25, 0.04, dark, 'line' + n), 0.012)
+    switches[n] = soften(box(bus, x, 0, 0.09, 0.124, 0.092, 0.113, tan, 'line' + n), 0.017)
   }
   cyl(bus, -0.52, -0.316, 0.04, 0.096, 0.08, dark, 'socket', true)
   const fuseIn = cyl(bus, -0.52, -0.316, 0.092, 0.066, 0.049, tan, 'socket', true)
@@ -434,7 +487,7 @@ export function room(scene, s) {
       iron,
     )
   const map = panel(E, 'map', 0, 1.55, 0.29, 1.86, 1.32, pine)
-  const routeLabel = label(map, 0, 0.54, 0.0007, 1.43, 0.101, 'ROUTE BOARD  /  PINE > BASE')
+  const routeLabel = label(map, 0, 0.54, 0.0007, 1.43, 0.101, 'СЕВЕР   /   ПЪТ ПО РЕКАТА')
   const coords = [
     [-0.69, 0.06],
     [-0.25, 0.31],
@@ -450,16 +503,7 @@ export function room(scene, s) {
   for (const [a, b] of edges) {
     const [x, y] = coords[a],
       [u, v] = coords[b]
-    const link = box(
-      map,
-      (x + u) / 2,
-      (y + v) / 2,
-      0.01,
-      Math.hypot(u - x, v - y),
-      0.021,
-      0.015,
-      unlit,
-    )
+    const link = box(map, (x + u) / 2, (y + v) / 2, 0.01, Math.hypot(u - x, v - y), 0.021, 0.015, unlit)
     link.rotation.z = Math.atan2(v - y, u - x)
     links.push({ link, a, b })
   }
@@ -477,13 +521,34 @@ export function room(scene, s) {
   const key = group(map, -0.66, -0.49, 0.14)
   key.userData.id = 'key'
   box(key, 0, 0, -0.023, 0.014, 0.057, 0.065, 0xc79942)
-  const bow = new T.Mesh(new T.TorusGeometry(.056,.013,12,48), material(0xc79942))
+  const bow = new T.Mesh(new T.TorusGeometry(0.056, 0.013, 12, 48), material(0xc79942))
   bow.rotation.y = Math.PI / 2
-  bow.position.z = .054
+  bow.position.z = 0.054
   key.add(bow)
-  const overrideLabel = label(map, -0.275, -0.5, 0.008, 0.45, 0.071, 'OVERRIDE KEY')
-  const resetLabel = label(map, -0.275, -0.5, 0.008, 0.45, 0.071, '← RESET', '#182321', '#ffd07d', 'key')
-  const contactLabel = label(map, 0, 0.54, 0.005, 1.43, 0.101, 'CONTACT  /  SELF + NEIGHBOURS', '#91451f', '#fff0bd')
+  const overrideLabel = label(map, -0.275, -0.5, 0.008, 0.45, 0.071, 'СЕРВИЗ')
+  const resetLabel = label(
+    map,
+    -0.275,
+    -0.5,
+    0.008,
+    0.45,
+    0.071,
+    '← RESET',
+    '#182321',
+    '#ffd07d',
+    'key',
+  )
+  const contactLabel = label(
+    map,
+    0,
+    0.54,
+    0.005,
+    1.43,
+    0.101,
+    'CONTACT  /  SELF + NEIGHBOURS',
+    '#91451f',
+    '#fff0bd',
+  )
   const clock = panel(W, 'clock', 1.64, 1.65, 0.27, 1.15, 1.38)
   const { hr, min } = timepiece(clock)
   button(clock, -0.36, -0.484, 0.251, 'HOUR', 'hour')
@@ -492,24 +557,44 @@ export function room(scene, s) {
   // Rear wall
   const door = group(S, -1.62, 0, 0.13)
   door.userData.id = 'door'
-  box(S, -0.99, 1.16, 0.065, 1.42, 2.32, 0.1, dark)
-  soften(box(door, 0.63, 1.12, 0, 1.26, 2.24, 0.095, green), .012)
-  for (const y of [0.48, 1.43]) soften(box(door, 0.63, y, 0.056, 1, 0.75, 0.033, gunmetal), .012)
-  label(door, 0.63, 1.61, 0.0731, 0.74, 0.177, 'EXIT   /   04')
+  for (const x of [-1.68, -0.3]) box(S, x, 1.14, 0.033, 0.125, 2.28, 0.19, dark)
+  box(S, -0.99, 2.3, 0.041, 1.54, 0.12, 0.19, dark)
+  box(S, -1, -0.05, -2.1, 5, 0.1, 4.6, floor)
+  box(S, -1, 1.6, -5.7, 12, 4, 0.1, new T.MeshBasicMaterial({ color: 0x325266 }))
+  for (let i = 0; i < 32; i++) {
+    const x = -5 + ((i * 3.13) % 9)
+    cyl(S, x, 1.55, -4 - 0.84 * Math.sin(i), 0.046 + 0.042 * Math.cos(i), 3.7, dark)
+  }
+  for (const y of [0.5, 0.86]) box(S, -0.2, y, -2.59, 3.7, 0.062, 0.07, iron)
+  lamp(S, -1.3, 1.89, -1.36, 0x88ccff, 4.2, 4.3)
+  soften(box(door, 0.63, 1.12, 0, 1.26, 2.24, 0.095, green), 0.012)
+  for (const y of [0.48, 1.43]) soften(box(door, 0.63, y, 0.056, 1, 0.75, 0.033, gunmetal), 0.012)
+  label(door, 0.63, 1.61, 0.0731, 0.74, 0.177, 'ИЗХОД  /  S-4')
   soften(box(door, 1.026, 1.02, 0.177, 0.246, 0.041, 0.051, trim), 0.018)
   cyl(door, 1.116, 1.02, 0.131, 0.042, 0.114, trim, null, true)
   box(S, -1, 2.46, 0.21, 0.53, 0.127, 0.21, glow(0xff491b))
   const locker = group(S, 1.47, 0, 0.07)
   solid(-1.47, 3.14, 1.22, 0.72)
-  soften(box(locker, 0, 1.12, 0, 1.18, 2.24, 0.09, iron), .012)
-  for (const a of [-1, 1]) soften(box(locker, a * .56, 1.12, .29, .07, 2.24, .58, green), .011)
-  for (const y of [0.1, 0.58, 1.14, 1.63, 2.2]) soften(box(locker, 0, y, 0.29, 1.12, 0.05, 0.57, green), .006)
+  soften(box(locker, 0, 1.12, 0, 1.18, 2.24, 0.09, iron), 0.012)
+  for (const a of [-1, 1]) soften(box(locker, a * 0.56, 1.12, 0.29, 0.07, 2.24, 0.58, green), 0.011)
+  for (const y of [0.1, 0.58, 1.14, 1.63, 2.2])
+    soften(box(locker, 0, y, 0.29, 1.12, 0.05, 0.57, green), 0.006)
   const lid = group(locker, -0.56, 0, 0.61)
   lid.userData.id = 'locker'
-  soften(box(lid, 0.56, 1.12, 0, 1.12, 2.23, 0.06, green), .012)
-  label(lid, 0.56, 1.68, 0.0306, 0.68, 0.146, 'SUPPLY')
+  soften(box(lid, 0.56, 1.12, 0, 1.12, 2.23, 0.06, green), 0.012)
+  label(lid, 0.56, 1.68, 0.0306, 0.68, 0.146, 'СКЛАД')
   for (let i = 0; i < 5; i++) box(lid, 0.56, 1.88 + i * 0.051, 0.04, 0.53, 0.023, 0.02, dark)
-  wire(lid, [[1, .95, .111], [1, .96, .177], [1, 1.2, .177], [1, 1.21, .111]], .019, trim)
+  wire(
+    lid,
+    [
+      [1, 0.95, 0.111],
+      [1, 0.96, 0.177],
+      [1, 1.2, 0.177],
+      [1, 1.21, 0.111],
+    ],
+    0.019,
+    trim,
+  )
   // Stand the cassette on its long edge. The full face is a physical target.
   const second = cassette(locker, 0, 1.275, 0.395, 2)
   second.rotation.x = Math.PI / 2
@@ -521,21 +606,21 @@ export function room(scene, s) {
   lamp(locker, 0, 1.52, 0.47, 0xffcf88, 0.36, 1.4)
   const archive = panel(S, 'archive', -2.85, 1.22, 0.67, 1.39, 0.86)
   solid(2.85, 3.14, 1.45, 0.75)
-  soften(box(S, -2.85, 0.405, 0.36, 1.39, 0.81, 0.63, green), .012)
-  label(archive, 0, 0.329, 0.007, 1, 0.089, 'PULSE ARCHIVE')
+  soften(box(S, -2.85, 0.405, 0.36, 1.39, 0.81, 0.63, green), 0.012)
+  label(archive, 0, 0.329, 0.007, 1, 0.089, 'КАМЕРА  /  04')
   button(archive, -0.26, 0.158, 0.38, '• SHORT', 'short')
   button(archive, 0.26, 0.158, 0.38, '— LONG', 'long')
   // The cassette stands upright in a shallow tray behind a hinged cover.
   const third = cassette(archive, 0, -0.178, 0.071, 3)
   third.rotation.x = Math.PI / 2
-  soften(box(archive, 0, -.301, .082, .497, .026, .164, gunmetal), .007)
-  for (const x of [-.224,.224])
-    soften(box(archive, x, -.22, .074, .036, .153, .148, dark), .009)
-  const hatch = group(archive, 0, -.346, .188)
-  soften(box(hatch, 0, .18, 0, 1.21, .36, .038, green), .015)
-  soften(box(hatch, 0, .283, .024, .274, .048, .022, iron), .009)
-  for (const x of [-.47,.47])
-    cyl(archive, x, -.346, .188, .028, .15, trim).rotation.z = Math.PI / 2
+  soften(box(archive, 0, -0.301, 0.082, 0.497, 0.026, 0.164, gunmetal), 0.007)
+  for (const x of [-0.224, 0.224])
+    soften(box(archive, x, -0.22, 0.074, 0.036, 0.153, 0.148, dark), 0.009)
+  const hatch = group(archive, 0, -0.346, 0.188)
+  soften(box(hatch, 0, 0.18, 0, 1.21, 0.36, 0.038, green), 0.015)
+  soften(box(hatch, 0, 0.283, 0.024, 0.274, 0.048, 0.022, iron), 0.009)
+  for (const x of [-0.47, 0.47])
+    cyl(archive, x, -0.346, 0.188, 0.028, 0.15, trim).rotation.z = Math.PI / 2
   const coat = group(S, 0.26, 1.74, 0.22)
   coat.userData.id = 'coat'
 
@@ -543,32 +628,32 @@ export function room(scene, s) {
   for (const x of [-2.84, 2.9])
     for (let i = 0; i < 2; i++) cyl(E, x + i * 0.14, 1.6, 0.139, 0.058, 3.2, iron)
   for (const x of [-2.45, 2.25]) {
-    soften(box(E, x, 0.56, 0.27, 0.68, 1.12, 0.43, green), .012)
+    soften(box(E, x, 0.56, 0.27, 0.68, 1.12, 0.43, green), 0.012)
     // Each louvre has a recessed opening and a folded lip.
-    soften(box(E, x, .556, .489, .586, .8, .012, dark), .005)
+    soften(box(E, x, 0.556, 0.489, 0.586, 0.8, 0.012, dark), 0.005)
     for (let i = 0; i < 15; i++)
-      box(E, x, .19 + i * .052, .511, .556, .01, .052, green).rotation.x = .55
+      box(E, x, 0.19 + i * 0.052, 0.511, 0.556, 0.01, 0.052, green).rotation.x = 0.55
     for (const sign of [-1, 1])
-      for (const y of [.09, 1.03]) cyl(E, x + sign * .285, y, .49, .013, .013, trim, null, true)
-    solid(3.73, x, 0.56, 0.73)
+      for (const y of [0.09, 1.03]) cyl(E, x + sign * 0.285, y, 0.49, 0.013, 0.013, trim, null, true)
+    solid(7.33, x, 0.56, 0.73)
   }
-  solid(-3.82, 0.55, 0.4, 1.65)
-  solid(-3.82, -1.64, 0.4, 1.2)
-  solid(3.82, 0, 0.4, 1.92)
+  solid(-7.42, 0.55, 0.4, 1.65)
+  solid(-7.42, -1.64, 0.4, 1.2)
+  solid(7.42, 0, 0.4, 1.92)
   const updateEditor = editor(s, { N, panel, group, box, cyl, label, button, screen, green })
   const updateRack = instruments(s, { E, panel, cyl, box, button, group, label, texture, green })
-  solid(3.82, 1.92, 0.4, 1.57)
-  solid(3.82, -1.92, 0.4, 1.57)
-  soften(box(E, 0, 2.35, .048, 1.29, .156, .1, iron), .008)
+  solid(7.42, 1.92, 0.4, 1.57)
+  solid(7.42, -1.92, 0.4, 1.57)
+  soften(box(E, 0, 2.59, 0.048, 1.29, 0.156, 0.1, iron), 0.008)
   const signs = [
-    'REPORT EVERY CALL',
-    'EVERY CALL IS RECORDED',
-    'YOUR NAME IS ON IT',
-    'NOBODY CALLED',
+    'СЕВЕР   /   04',
+    'ВРЕМЕНЕН РЕМОНТ',
+    'ПРОБА НА ЛИНИЯТА',
+    'НЯМА ПОВИКВАНЕ',
     'YOU ARE STILL HERE',
-  ].map((str) => label(E, 0, 2.35, 0.1, 1.27, 0.14, str, '#572a21', '#efdab0'))
-  soften(box(S, 1.47, 2.53, .068, 1.21, .15, .137, iron), .009)
-  label(S, 1.47, 2.53, 0.138, 1.19, 0.13, '04   /   STORES')
+  ].map((str) => label(E, 0, 2.59, 0.1, 1.27, 0.14, str, '#572a21', '#efdab0'))
+  soften(box(S, 1.47, 2.53, 0.068, 1.21, 0.15, 0.137, iron), 0.009)
+  label(S, 1.47, 2.53, 0.138, 1.19, 0.13, '04   /   СКЛАД')
   const updateSheet = setDressing({
     N,
     E,
@@ -588,6 +673,26 @@ export function room(scene, s) {
     radio,
     tv,
     clock,
+  })
+  const annex = wings({
+    scene,
+    group,
+    box,
+    cyl,
+    lamp,
+    glow,
+    label,
+    wire,
+    solid,
+    plaster,
+    green,
+    iron,
+    pine,
+    floor,
+    dark,
+    tv,
+    panels,
+    drawer,
   })
   const shadow = texture(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 5, 64, 64, 64)
@@ -669,37 +774,72 @@ export function room(scene, s) {
     })
   const renderLight = lighting(scene, N)
   const fixed = [
-    scene, ...walls, ...Object.values(panels), door, lid, locker, drawer,
-    directory, first, second, third, fuse, hatch,
+    scene,
+    ...walls,
+    ...Object.values(panels),
+    door,
+    lid,
+    locker,
+    drawer,
+    directory,
+    first,
+    second,
+    third,
+    fuse,
+    hatch,
   ]
   scene.traverse((m) => {
     if (m.userData.fixedChildren) fixed.push(m)
     if (m.userData.print) m.castShadow = false
     if (m.material?.isMeshStandardMaterial) m.material.onBeforeCompile = localLighting
   })
-  batchFixed(fixed, new Set([callLight, ...switches, ...signs, overrideLabel, resetLabel, contactLabel, routeLabel, inserted, needle, fuseIn]))
+  batchFixed(
+    fixed,
+    new Set([
+      callLight,
+      ...switches,
+      ...signs,
+      overrideLabel,
+      resetLabel,
+      contactLabel,
+      routeLabel,
+      inserted,
+      needle,
+      fuseIn,
+    ]),
+  )
   scene.traverse((m) => {
     if (!m.isMesh) return
     indexSurface(m.geometry)
     // All transforms of a fixed mesh are inherited from its group.
-    if (!switches.includes(m) && m !== inserted && m !== fuseIn && !m.isInstancedMesh &&
-        !m.material.isMeshBasicMaterial) {
+    if (
+      !switches.includes(m) &&
+      m !== inserted &&
+      m !== fuseIn &&
+      !m.isInstancedMesh &&
+      !m.material.isMeshBasicMaterial
+    ) {
       m.updateMatrix()
       m.matrixAutoUpdate = false
     }
   })
   const approach = (v, target, dt) => T.MathUtils.damp(v, target, 10, dt)
   function animate(dt, t, loading, won, onPhone) {
+    annex(s, t, dt)
     runoff(t, s)
     updateWeather(t, s)
     updateSheet(s)
     updateRack(dt)
     updateEditor(dt, t)
     moon.color.setHex(s.stage >= 8 && !s.ending ? 0xff4728 : 0x9bdcff)
-    callLight.visible = ringing(s) && Math.sin(t*9)>0
-    handset.position.z = approach(handset.position.z,onPhone ? .23 : ringing(s) ? .114+.012*Math.sin(30*t) : .106,dt)
-    handset.rotation.z = approach(handset.rotation.z,onPhone ? -.21 : 0,dt)
-    overtime.visible = s.past === 2 || s.past === 3
+    callLight.visible = ringing(s) && Math.sin(t * 9) > 0
+    handset.position.z = approach(
+      handset.position.z,
+      onPhone ? 0.23 : ringing(s) ? 0.114 + 0.012 * Math.sin(30 * t) : 0.106,
+      dt,
+    )
+    handset.rotation.z = approach(handset.rotation.z, onPhone ? -0.21 : 0, dt)
+    overtime.visible = s.past === 1 || s.past === 3
     renderLight(s)
     updateModels(t, s)
     signs.forEach((v, i) => (v.visible = i === (s.past || (s.stage >= 8 ? 3 : 0))))
@@ -708,26 +848,26 @@ export function room(scene, s) {
       moon.userData.era = s.past
       moon.shadow.needsUpdate = true
     }
-    move(drawer.position, 'z', s.drawer && !s.past ? 1.69 : 1.17)
-    lid.rotation.y = approach(lid.rotation.y, s.cabinet && !s.past ? -1.77 : 0, Math.min(dt, .024))
-    move(door.rotation, 'y', won ? -1.53 : 0)
+    move(drawer.position, 'z', s.bureau && !s.past ? 1.69 : 1.17)
+    lid.rotation.y = approach(lid.rotation.y, s.cabinet && !s.past ? -1.77 : 0, Math.min(dt, 0.024))
+    move(door.rotation, 'y', won ? 1.53 : s.ending ? 0.075 : 0)
     move(hatch.rotation, 'x', s.archive && !s.past ? 2.67 : 0)
     move(needle.position, 'x', -0.214 + 0.0612 * s.channel)
     move(mark.rotation, 'z', (-s.channel * Math.PI) / 4)
     move(inserted.position, 'z', 0.65 - loading * 0.39)
     inserted.visible = loading > 0
-    first.visible = !s.stage && !s.past
-    second.visible = s.stage === 3
-    third.visible = s.stage === 6
+    first.visible = false
+    second.visible = false
+    third.visible = false
     fuse.visible = !s.fuse
     move(fuseIn.position, 'z', s.test || s.past === 1 ? 0.092 : 0.32)
     fuseIn.visible = s.test || s.past === 1
     move(key.position, 'z', s.key ? 0.14 : 0.38)
-    key.visible = s.key
+    key.visible = s.cover
     const testing = !!lampMode(s)
     contactLabel.visible = resetLabel.visible = testing
     overrideLabel.visible = routeLabel.visible = !testing
-    sign.visible = s.past === 2
+    sign.visible = false
     linkPrint.visible = !sign.visible
     coat.visible = s.past !== 1
     for (const [id, b] of Object.entries(parts)) move(b.position, 'z', 0.025)
@@ -738,19 +878,21 @@ export function room(scene, s) {
       link.material = start >= 0 && end >= 0 && Math.abs(start - end) === 1 ? lit : unlit
     }
     nodes.forEach((b, i) => {
-      b.cap.material = material(
-        litSite(s,i) ? 0xffac41 : 0x567169,
-      )
-      move(b.position, 'z', litSite(s,i) ? 0.019 : 0.048)
+      b.cap.material = material(litSite(s, i) ? 0xffac41 : 0x567169)
+      move(b.position, 'z', litSite(s, i) ? 0.019 : 0.048)
     })
-    const stopped = s.past === 3 || (s.stage >= 8 && (!s.report || s.stage > 8)) || (s.originals && s.stage < 8 && Math.sin(t*.6)>0)
-    const frozenMinute = s.ending === "Answered" ? 48 : 47
+    const stopped = false
+    const frozenMinute = s.ending === 'Answered' ? 48 : 47
     const hour = stopped ? 11 + frozenMinute / 60 : (s.hour % 12) + s.minute / 60
-    move(hr.rotation, 'z', -hour * Math.PI / 6)
+    move(hr.rotation, 'z', (-hour * Math.PI) / 6)
     move(min.rotation, 'z', (-(stopped ? frozenMinute : s.minute) * Math.PI) / 30)
     overhead.intensity =
-      (s.past === 1 || (!s.locked && !s.past) ? 12 : s.past === 3 ? 1 : s.stage >= 8 ? 1.1 : 1.68) + 0.13 * Math.sin(t * 46)
-    alarm.intensity = !s.locked || s.past === 1 || s.past === 2 ? 0 : (s.stage >= 8 ? 7 : 3.3) * (1 + 0.43 * Math.sin(t * 3))
+      (s.past === 2 || (!s.locked && !s.past) ? 12 : s.past === 3 ? 1 : s.stage >= 8 ? 1.1 : 1.68) +
+      0.13 * Math.sin(t * 46)
+    alarm.intensity =
+      !s.locked || s.past === 1 || s.past === 2
+        ? 0
+        : (s.stage >= 8 ? 7 : 3.3) * (1 + 0.43 * Math.sin(t * 3))
     displays.forEach((f) => f(t))
   }
   return { drawer, lid, panels, colliders, animate, parts, tv }
