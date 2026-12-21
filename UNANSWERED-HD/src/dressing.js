@@ -66,12 +66,12 @@ export function setDressing({
   function report(c, W, H) {
     c.fillStyle = '#24201b'
     c.font = 'bold 27px monospace'
-    c.fillText('DEPT. OF FIELD SERVICES                  R-04', 39, 65)
+    c.fillText('СВЪРЗОЧНА СЛУЖБА                    ОП. 04', 39, 65)
     c.fillRect(40, 81, W - 80, 6)
     c.font = 'bold 54px Georgia'
-    c.fillText('Night duty order', 40, 158)
+    c.fillText('Нощна смяна', 40, 158)
     c.font = '22px monospace'
-    c.fillText('RESTRICTED   /   RELAY OFFICE    •    DIV. 04', 40, 210)
+    c.fillText('ДНЕВНИК НА ДЕЖУРНИЯ     •     СТАНЦИЯ 04', 40, 210)
     c.strokeStyle = '#615a48'
     c.lineWidth = 2
     for (let y = 260; y <= 730; y += 52) c.strokeRect(40, y, 685, 52)
@@ -82,14 +82,14 @@ export function setDressing({
       c.fillText('0' + (j + 1), 58, y)
       c.fillText(
         [
-          'Power check',
-          'Relay test',
-          'Station inventory',
-          'Emergency line',
-          'Fan / release test',
-          'Sign on / sign off',
-          'Crew manifest',
-          'Remarks',
+          'Захранване',
+          'Проба на релето',
+          'Опис на поста',
+          'Аварийна линия',
+          'Тест на S-4',
+          'Приел / предал',
+          'Работници',
+          'Бележки',
         ][j],
         137,
         y,
@@ -100,7 +100,7 @@ export function setDressing({
       }
     }
     c.font = '19px monospace'
-    c.fillText('SHIFT SUPERVISOR ____________________', 44, 813)
+    c.fillText('ДЕЖУРЕН ОПЕРАТОР ____________________', 44, 813)
     c.save()
     c.translate(470, 738)
     c.rotate(-0.25)
@@ -108,11 +108,12 @@ export function setDressing({
     c.lineWidth = 6
     c.strokeRect(0, 0, 234, 79)
     c.font = 'bold 39px monospace'
-    c.fillText('APPROVED', 21, 54)
+    c.fillText('СЕВЕР 04', 21, 54)
     c.restore()
   }
   // Print a different page on the same physical sheet when the era changes.
   const page = printed(sheet, 0, 0.009, 0, 0.399, 0.497, report)
+  page.material.color.setHex(0xb9ac91)
   page.rotation.x = -Math.PI / 2
   const ink = page.material.map
   const ctx = ink.image.getContext('2d')
@@ -130,7 +131,7 @@ export function setDressing({
     ctx.fillText(['Север • Станция 04','26.10 • Извънреден труд','22.08 • Е + В','Сигнал • Сектор 06','18.11 • Приключено'][era],40,151)
     ctx.fillStyle = '#812e20'
     ctx.font = 'bold 38px monospace'
-    ctx.fillText(era === 4 ? 'OP.04' : era ? 'VIKTOR' : '17 NOV 1988',50,898)
+    ctx.fillText(era === 4 ? 'OP.04' : era ? 'ВИКТОР' : '17 НОЕ 1988',50,898)
     if (era === 4) {
       ctx.fillStyle = '#7a221aae'
       ctx.font = 'italic 55px Georgia'

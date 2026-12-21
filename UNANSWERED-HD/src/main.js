@@ -1,13 +1,13 @@
 import { monitor } from './monitor.js'
 import { director } from './cinema.js'
-import { entrances } from './partitions.js'
+import { entrances, identify, interact } from './interaction.js'
 import { resolveBody, resolveLocker } from './motion.js'
 import { equipment } from './equipment.js'
 import { optics } from './optics.js'
 import { captureRoom, loadStation } from './hd.js'
 import * as T from 'three'
 import { room } from './room.js'
-import { newGame, site, steps, names, clock, ringing, dates, intro, ending } from './game.js'
+import { newGame, steps, names, clock, ringing, dates, intro, ending } from './game.js'
 import { linesBG } from './lines.js'
 import voices from './voices.js'
 import { positionSound } from './audio.js'
@@ -302,23 +302,7 @@ function target() {
     return true
   })
   if (!hit) return
-  let id
-  for (let p = hit.object; p; p = p.parent) {
-    if (p.userData.panel) id = p.userData.panel
-    else if (p.userData.id) id = p.userData.id
-  }
-  if (id === 'terminal' && site(state) === 'phone') return 'phone'
-  const alt = {
-    editor: 'camera',
-    archive: 'camera',
-    patch: 'module',
-    scope: 'module',
-    directory: 'radio',
-    drawer: 'paper',
-    fuse: 'locker',
-  }
-  if (entrances[id]) return id
-  return alt[id] || (names[id] ? id : null)
+  return identify(hit.object)
 }
 function press() {
   if (transition) return
@@ -330,10 +314,7 @@ function press() {
     else say('Отстъпи от прага.')
     return
   }
-  if (id === 'paper' && !state.past) state.bureau = !state.bureau
-  if (id === 'bed' && state.step === 'friend') return talk([150])
-  machine(id === 'paper' ? 'paper' : 'focus')
-  game.device.open(id)
+  interact(id, game, machine)
 }
 function look(dx, dy) {
   yaw -= dx * game.speed
@@ -355,8 +336,8 @@ function walk(dt) {
   velocity.lerp(wish, 1 - Math.exp(-(wish.lengthSq() ? 16 : 28) * dt))
   const old = player.clone()
   const bounds = [...world.colliders, ...world.gates.bounds]
-  if (state.bureau) {
-    bounds.push([-2.78, -1.53, -2.36, -3.5 + world.drawer.position.z + 0.055])
+  if (world.drawer.position.z > 1.18) {
+    bounds.push([-2.78, -1.53, -2.36, -3.5 + world.drawer.position.z + 0.103])
   }
   // Substep a circular body. Resolve only the normal component, preserving sliding at corners.
   const steps = Math.ceil(dt / 0.012)
@@ -443,7 +424,9 @@ function frame(now) {
   $('prompt').textContent = id
     ? entrances[id]
       ? 'Плъзни вратата • ' + entrances[id]
-      : names[id]
+      : id === 'drawer' && state.bureau && !state.past
+        ? 'Затвори чекмеджето'
+        : names[id]
     : ''
   $('prompt').dataset.key = 'E'
   const freeze = ['memory', 'cancel', 'mute'].includes(state.step)

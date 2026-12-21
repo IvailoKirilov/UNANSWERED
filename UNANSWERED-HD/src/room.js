@@ -1,3 +1,4 @@
+import { telephone } from './operator.js'
 import { partitions } from './partitions.js'
 import { wings } from './wings.js'
 import { batchFixed, localLighting, indexSurface } from './rendering.js'
@@ -271,7 +272,31 @@ export function room(scene, s) {
     texture,
   })
   const drawer = furnishings({ N, E, S, W, group, solid })
-  label(drawer, 0, 0.067, 0.027, 0.275, 0.047, 'VIKTOR')
+  soften(box(drawer, 0, 0.066, 0.029, 0.251, 0.063, 0.01, trim), 0.004)
+  label(drawer, 0, 0.066, 0.035, 0.224, 0.046, 'ВИКТОР', '#d2bc93', '#302417')
+  for (const x of [-0.118, 0.118]) cyl(drawer, x, 0.066, 0.036, 0.004, 0.004, iron, null, true)
+  const folder = group(drawer, -0.17, -0.068, -0.267, 0.074)
+  box(folder, 0, 0, 0, 0.394, 0.012, 0.33, 0x927453)
+  for (let i = 0; i < 5; i++)
+    box(folder, 0, 0.008 + i * 0.002, 0, 0.36, 0.002, 0.296, 0xcab994).rotation.y = 0.013 * i
+  label(
+    folder,
+    0,
+    0.019,
+    -0.044,
+    0.304,
+    0.06,
+    'СЕВЕР  /  СМЯНА 04',
+    '#e1c897',
+    '#453525',
+  ).rotation.x = -Math.PI / 2
+  for (let j = 0; j < 6; j++)
+    box(folder, 0, 0.019, 0.012 + j * 0.013, 0.284, 0.001, 0.002, 0x896e55)
+  for (let j = 0; j < 3; j++) {
+    const pencil = group(drawer, 0.25 + 0.032 * j, -0.063, -0.255, 0.12)
+    cyl(pencil, 0, 0, 0, 0.011, 0.293, j === 2 ? 0x364437 : 0xb67728, null, true)
+    cyl(pencil, 0, 0, 0.135, 0.012, 0.016, trim, null, true)
+  }
   function cassette(p, x, y, z, n) {
     const g = group(p, x, y, z)
     g.userData.id = 'vhs' + n
@@ -301,8 +326,6 @@ export function room(scene, s) {
     ).rotation.x = -Math.PI / 2
     return g
   }
-  label(drawer, 0.25, -0.071, -0.18, 0.153, 0.058, 'HELP', '#191815', '#ad8065').rotation.x =
-    -Math.PI / 2
   const first = cassette(drawer, 0, -0.037, -0.29, 1)
   // Desk lamp, paperwork and clutter
   lamp(N, -1.97, 1.405, 0.695, 0xff993b, 0.82, 2.7)
@@ -395,34 +418,13 @@ export function room(scene, s) {
   )
   // Combined wall terminal and private line. The handset is a physical target.
   const console04 = panel(N, 'terminal', -3.1, 1.81, 0.41, 1.15, 0.84, green)
-  label(console04, 0, 0.346, 0.004, 0.94, 0.062, '04    /    ТЕРМИНАЛ')
+  label(console04, 0.107, 0.346, 0.004, 0.75, 0.062, '04    /    ТЕРМИНАЛ')
   soften(box(console04, 0.117, 0.035, 0.026, 0.81, 0.51, 0.06, gunmetal), 0.024)
   screen(console04, 0.117, 0.037, 0.06, 0.747, 0.394, () => display(s))
-  button(console04, -0.17, -0.292, 0.235, 'VERIFY', 'verify')
-  button(console04, 0.106, -0.292, 0.22, 'FILE', 'submit')
-  button(console04, 0.38, -0.292, 0.22, 'ERASE', 'erase', red)
-  const handset = group(console04, -0.43, 0.017, 0.106)
-  handset.userData.id = 'phone'
-  soften(box(handset, 0, 0, 0.02, 0.092, 0.454, 0.102, dark), 0.038)
-  for (const a of [-1, 1]) {
-    soften(box(handset, 0, a * 0.218, 0.012, 0.143, 0.13, 0.14, dark), 0.039)
-    cyl(handset, 0, a * 0.227, -0.042, 0.082, 0.049, iron, null, true)
-    for (let i = -2; i <= 2; i++)
-      box(handset, 0, a * 0.217 + i * 0.013, 0.082, 0.077, 0.005, 0.006, iron)
-  }
-  label(console04, -0.425, -0.303, 0.005, 0.181, 0.045, 'PHONE')
-  const callLight = cyl(console04, -0.427, 0.346, 0.016, 0.026, 0.018, glow(0xff6319), null, true)
-  const cord = Array.from({ length: 110 }, (_, i) => [
-    -0.437 + 0.018 * Math.sin(i),
-    -0.25 - 0.003 * i,
-    0.113 + 0.018 * Math.cos(i),
-  ])
-  wire(
-    console04,
-    [...cord, [-0.39, -0.63, 0.127], [-0.32, -0.53, 0.129], [-0.32, -0.409, 0.04]],
-    0.007,
-    dark,
-  )
+  button(console04, -0.17, -0.292, 0.235, 'ПРОВЕРИ', 'verify')
+  button(console04, 0.106, -0.292, 0.22, 'ЗАПИС', 'submit')
+  button(console04, 0.38, -0.292, 0.22, 'ИЗТРИЙ', 'erase', red)
+  const updatePhone = telephone(console04, { box, cyl, group, label, glow })
   const overtime = group(N, -1.34, 0.919, 0.54)
   for (let i = 0; i < 8; i++) {
     box(overtime, 0.025 * Math.sin(i), i * 0.011, 0, 0.34, 0.01, 0.41, tan).rotation.y =
@@ -738,7 +740,6 @@ export function room(scene, s) {
     dark,
     tv,
     panels,
-    drawer,
   })
   const shadow = texture(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 5, 64, 64, 64)
@@ -842,7 +843,6 @@ export function room(scene, s) {
   batchFixed(
     fixed,
     new Set([
-      callLight,
       ...switches,
       ...signs,
       overrideLabel,
@@ -878,13 +878,7 @@ export function room(scene, s) {
     updateRack(dt)
     updateEditor(dt, t)
     moon.color.setHex(s.stage >= 8 && !s.ending ? 0xff4728 : 0x9bdcff)
-    callLight.visible = ringing(s) && Math.sin(t * 9) > 0
-    handset.position.z = approach(
-      handset.position.z,
-      onPhone ? 0.23 : ringing(s) ? 0.114 + 0.012 * Math.sin(30 * t) : 0.106,
-      dt,
-    )
-    handset.rotation.z = approach(handset.rotation.z, onPhone ? -0.21 : 0, dt)
+    updatePhone(dt, t, ringing(s), onPhone)
     overtime.visible = s.past === 1 || s.past === 3
     renderLight(s)
     updateModels(t, s)

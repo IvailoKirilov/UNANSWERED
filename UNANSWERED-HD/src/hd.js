@@ -130,7 +130,7 @@ export function background(N) {
   }
 }
 export function lighting(scene, N) {
-  const task = new T.SpotLight(0xffad5a, 6.25, 3.05, 0.936, 0.62, 1.9)
+  const task = new T.SpotLight(0xffad5a, 4.55, 3.05, 0.936, 0.62, 1.9)
   task.position.set(-1.93, 1.485, 0.637)
   task.target.position.set(-2.127, 0.906, 0.85)
   N.add(task, task.target)
@@ -172,7 +172,7 @@ export function lighting(scene, N) {
   const deskShadows = shadowUpdates(task)
   return (s) => {
     const now = performance.now()
-    const desk = Number(s.drawer && !s.past) + 2 * Number(!s.stage && !s.past)
+    const desk = Number(s.bureau && !s.past) + 2 * Number(!s.stage && !s.past)
     deskShadows(desk, now)
     roomShadows([desk, s.cabinet && !s.past, s.past, s.stage, s.archive, s.key, s.fuse, s.test].join(), now)
     back.intensity = s.past === 2 ? 10 : s.past === 3 ? 2.3 : 6.5

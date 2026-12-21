@@ -5,8 +5,10 @@ import { localLighting } from './rendering.js'
 // standby display. Limit the second camera to VHS cadence and close views.
 export function monitor(renderer, scene, camera, world) {
   const recorder = new T.PerspectiveCamera(54, 4 / 3, 0.06, 6)
-  recorder.position.set(0.56, 2.71, -2.58)
-  recorder.lookAt(-1.77, 1.22, -2.57)
+  const eye = scene.getObjectByName('desk-camera')
+  eye.getWorldPosition(recorder.position)
+  eye.getWorldQuaternion(recorder.quaternion)
+  recorder.rotateY(Math.PI)
   const frame = new T.WebGLRenderTarget(384, 288)
   const surface = world.crt.material
   const active = { value: 0 }

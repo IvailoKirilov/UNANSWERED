@@ -1,8 +1,6 @@
 import * as T from 'three'
 import { finish, soften } from './hd.js'
 
-export const entrances = { recordsDoor: 'Архив', serviceDoor: 'Сервизно' }
-
 // Each partition has its own local frame. +Z faces the operator.
 export function partitions({
   scene,

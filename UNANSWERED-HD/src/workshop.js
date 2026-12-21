@@ -701,7 +701,7 @@ export function workshop({ group, label, texture }) {
             0.029,
             0.193,
             0.054,
-            y === 0.222 ? 'FORMS' : y === 0.456 ? 'REPORTS' : 'CALLS',
+            y === 0.222 ? 'БЛАНКИ' : y === 0.456 ? 'ДОКЛАДИ' : 'РАЗГОВОРИ',
           )
         else {
           disc(front, 0.442, 0, 0.034, 0.034, 0.026, brass)
@@ -725,7 +725,7 @@ export function workshop({ group, label, texture }) {
         card,
         0.001,
       ).rotation.y = random() * 0.099
-    label(notes, 0, 0.133, 0, 0.239, 0.064, 'DUTY ROTA', '#dfd1a5', '#543327').rotation.x = -pi / 2
+    label(notes, 0, 0.133, 0, 0.239, 0.064, 'ГРАФИК', '#dfd1a5', '#543327').rotation.x = -pi / 2
     for (let j = 0; j < 7; j++) {
       const book = group(base, 2.27 + j * 0.102, 0.912, 0.59 + random() * 0.048)
       const col = [0x672c20, jade, 0x523a29][j % 3],

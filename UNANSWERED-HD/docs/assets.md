@@ -16,6 +16,8 @@ Codex използва снимките за пропорции, детайли 
 - [Столове от 1975 г.](https://commons.wikimedia.org/wiki/File:Jobber_Chairs_designed_by_Charles_%26_Jane_Dillon%2C_1975.jpg), [матричен принтер](https://commons.wikimedia.org/wiki/File:Amstrad_DMP_3000.JPG) и [Mera D100-M](https://commons.wikimedia.org/wiki/File:D100-M_Mera_B%C5%82onie.jpg)
 - [Рамо на чистачката](https://commons.wikimedia.org/wiki/File:Car_windshield_wiper_displayed.jpg) и [изглед през мокро стъкло](https://commons.wikimedia.org/wiki/File:Driving_through_heavy_rain_on_a_dimly_lit_road_with_blurred_visibility_and_windshield_wipers_in_action.jpg)
 
+- [Бакелитов телефон](https://commons.wikimedia.org/wiki/File:QSMM_Office_Bakelite_telephone_3228.JPG), [слушалка](https://commons.wikimedia.org/wiki/File:Ascom_Eurit_30_-_handset-7850.jpg) и [стойка на камера](https://commons.wikimedia.org/wiki/File:Three_Surveillance_cameras.jpg)
+
 ## HD assets and rendering
 
 ## Station models

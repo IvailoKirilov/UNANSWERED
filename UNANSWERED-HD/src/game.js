@@ -27,7 +27,8 @@ export const tape = (s) => s.inserted
 export const turns = 4
 export const names = {
   phone: 'Телефон',
-  terminal: 'Телефон и терминал',
+  terminal: 'Терминал',
+  drawer: 'Чекмеджето на Виктор',
   paper: 'Дневник под лампата',
   radio: 'Радиостанция',
   printer: 'Принтер',
@@ -63,7 +64,7 @@ export const steps = {
     'phone',
     'Приеми смяната',
     'Чуваш звънене вляво от прозореца.',
-    'Отвори зеления терминал и вдигни слушалката.',
+    'Вдигни черната слушалка отляво на зеления терминал.',
     [18],
   ],
   roster: [
@@ -489,6 +490,7 @@ export function newGame() {
     energy: 100,
     channel: 4,
     drawer: false,
+    bureau: false,
     cabinet: false,
     key: false,
     ending: '',

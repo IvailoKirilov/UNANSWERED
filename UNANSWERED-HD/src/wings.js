@@ -1,3 +1,4 @@
+import { operatorChair } from './operator.js'
 import * as T from 'three'
 import { finish, soften } from './hd.js'
 // Локалната ос +Z на уредите гледа към оператора.
@@ -19,7 +20,6 @@ export function wings({
   dark,
   tv,
   panels,
-  drawer,
 }) {
   const paper = 0xd4c59f
   for (const sign of [-1, 1]) {
@@ -257,7 +257,6 @@ export function wings({
   box(tray, 0, 0, 0.05, 0.24, 0.055, 0.05, dark)
   label(print, 0, 0.3, 0.352, 0.67, 0.092, 'ПРИНТЕР  /  04', '#572a21')
   cyl(print, 0.37, 0.31, 0.36, 0.027, 0.02, glow(0xaaff8d), null, true)
-  drawer.userData.id = 'paper'
   const bed = group(scene, 3.3, 0, -1.34)
   bed.userData.id = 'bed'
   solid(3.3, -1.34, 0.9, 1.87)
@@ -272,63 +271,73 @@ export function wings({
   const dishes = group(scene, -1.27, 0.932, -2.99)
   cyl(dishes, 0, 0, 0, 0.193, 0.038, paper)
   cyl(dishes, 0, 0.024, 0, 0.157, 0.021, 0x904821)
-  const chair = group(scene, -0.7, 0, -1.42)
-  solid(-0.7, -1.42, 0.64, 0.64)
-  const swivel = group(chair, 0, 0, 0)
-  cyl(chair, 0, 0.24, 0, 0.053, 0.48, iron)
-  for (let i = 0; i < 5; i++) {
-    const foot = group(chair, 0, 0, 0, i * Math.PI * 0.4)
-    box(foot, 0, 0.082, 0.14, 0.05, 0.045, 0.33, iron)
-    cyl(foot, 0, 0.055, 0.285, 0.054, 0.047, dark, null, true)
-  }
-  const vinyl = finish('steel', 0x94563b, [0.62, 0.52], 0.2, 0.015, 0.59)
-  swivel.userData.fixedChildren = true
-  cyl(chair, 0, 0.328, 0, 0.071, 0.193, dark)
-  cyl(chair, 0, 0.413, 0, 0.087, 0.037, metal)
-  soften(box(swivel, 0, 0.5, 0, 0.59, 0.133, 0.55, vinyl), 0.063)
-  soften(box(swivel, 0, 0.453, 0, 0.558, 0.062, 0.524, iron), 0.031)
+  const swivel = operatorChair({ scene, group, solid, box, cyl })
+  // Swivel bracket and weather hood. The CRT viewpoint sits just beyond the lens.
+  const mount = group(scene, 0.93, 2.69, -2.68)
+  mount.userData = { id: 'camera', fixedChildren: true }
+  const enamel = finish('steel', 0xc2b89e, [0.36, 0.63], 0.46, 0.24, 0.53)
+  soften(box(mount, 0, 0.487, 0, 0.212, 0.048, 0.208, iron), 0.012)
+  cyl(mount, 0, 0.34, 0, 0.033, 0.269, metal)
+  cyl(mount, 0, 0.424, 0, 0.058, 0.081, iron)
+  soften(box(mount, 0, 0.204, 0, 0.16, 0.062, 0.293, enamel), 0.013)
   for (const f of [-1, 1]) {
-    const x = f * 0.31
-    wire(
-      swivel,
-      [
-        [f * 0.16, 0.437, 0.14],
-        [x, 0.452, 0.14],
-        [x, 0.702, 0.137],
-        [x, 0.712, -0.171],
-        [x, 0.46, -0.142],
-        [f * 0.16, 0.438, -0.142],
-      ],
-      0.014,
-      metal,
-    )
-    soften(box(swivel, x, 0.728, -0.016, 0.062, 0.046, 0.362, dark), 0.022)
-    cyl(swivel, f * 0.028, 1.05, 0.34, 0.013, 0.024, metal, null, true)
+    soften(box(mount, 0, 0.078, 0.131 * f, 0.087, 0.257, 0.027, iron), 0.012)
+    cyl(mount, 0, 0, 0.132 * f, 0.043, 0.063, metal, null, true)
+    cyl(mount, 0, 0, 0.166 * f, 0.026, 0.008, iron, null, true)
+    box(mount, 0, 0, 0.171 * f, 0.034, 0.006, 0.003, dark).rotation.z = 0.76
   }
-  box(swivel, 0, 0.79, 0.29, 0.08, 0.62, 0.042, iron)
-  const cushion = soften(box(swivel, 0, 1.09, 0.25, 0.585, 0.408, 0.118, vinyl), 0.056)
-  const positions = cushion.geometry.attributes.position
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i)
-    positions.setZ(i, positions.getZ(i) - 1.77 * x * x)
+  const cam = group(mount, 0, 0, 0, -Math.PI / 2)
+  cam.rotation.order = 'YXZ'
+  cam.rotation.x = 0.48
+  cam.userData.fixedChildren = true
+  soften(box(cam, 0, 0, 0, 0.21, 0.182, 0.427, enamel), 0.018)
+  for (const f of [-1, 1]) {
+    soften(box(cam, 0, 0, 0.191 * f, 0.218, 0.193, 0.018, iron), 0.005)
+    for (let i = 0; i < 8; i++)
+      box(cam, 0.106 * f, -0.027, -0.17 + i * 0.013, 0.002, 0.058, 0.007, dark)
+    soften(box(cam, 0.112 * f, 0.078, 0.063, 0.012, 0.059, 0.469, enamel), 0.005)
+    const plate = group(cam, 0.106 * f, -0.012, 0.108, (f * Math.PI) / 2)
+    label(plate, 0, 0, 0, 0.129, 0.036, 'СЕВЕР 04', '#572a21')
   }
-  cushion.geometry.computeVertexNormals()
-  soften(box(swivel, 0, 1.05, 0.307, 0.136, 0.182, 0.033, iron), 0.012)
-  const cam = group(scene, 0.75, 2.72, -2.98)
-  cam.userData.id = 'camera'
-  cam.rotation.x = 0.72
-  box(cam, 0, 0, 0, 0.27, 0.25, 0.42, green)
-  cyl(cam, 0, 0, 0.24, 0.089, 0.126, dark, null, true)
-  cyl(cam, 0, 0, 0.31, 0.063, 0.01, iron, null, true)
-  wire(
-    scene,
-    [
-      [0.75, 2.72, -3],
-      [0.76, 2.74, -3.38],
-      [1.08, 3, -3.39],
-    ],
-    0.016,
+  soften(box(cam, 0, 0.105, 0.06, 0.237, 0.019, 0.489, enamel), 0.008)
+  soften(box(cam, 0, 0, 0.216, 0.186, 0.157, 0.021, dark), 0.016)
+  for (const [z, r, d, m] of [
+    [0.244, 0.072, 0.036, iron],
+    [0.273, 0.063, 0.034, dark],
+    [0.278, 0.065, 0.005, metal],
+    [0.295, 0.061, 0.009, iron],
+  ]) {
+    cyl(cam, 0, 0, z, r, d, m, null, true)
+  }
+  const lens = new T.Mesh(
+    new T.SphereGeometry(0.052, 32, 16),
+    new T.MeshPhysicalMaterial({
+      color: 0x102336,
+      roughness: 0.08,
+      metalness: 0.37,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+    }),
   )
+  lens.scale.z = 0.29
+  lens.position.z = 0.296
+  cam.add(lens)
+  cyl(cam, -0.072, 0.053, 0.231, 0.008, 0.01, glow(0xff3d19), null, true)
+  const eye = group(cam, 0, 0, 0.322)
+  eye.name = 'desk-camera'
+  wire(
+    mount,
+    [
+      [0.184, 0.102, 0],
+      [0.294, 0.158, 0.005],
+      [0.317, 0.33, 0.041],
+      [0.198, 0.455, 0],
+      [0.07, 0.463, 0],
+    ],
+    0.01,
+    dark,
+  )
+
   return (s, t, dt) => {
     s.shelfTime = Math.max(0, (s.shelfTime || 0) - dt)
     for (const rack of shelves)
