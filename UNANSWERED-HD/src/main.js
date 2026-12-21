@@ -61,6 +61,8 @@ const ray = new T.Raycaster(),
   mouse = new T.Vector2(),
   keys = new Set()
 const player = new T.Vector3(0.2, 1.59, 0.88)
+const modelIds = new Map(Object.entries(world.models).map(([id,model])=>[model,id]))
+let aimedModel
 const roomName = () => player.x < -4 ? 'Архив' : player.x > 4 ? 'Сервизно' : 'Операторска'
 
 let yaw = 0,
@@ -340,7 +342,10 @@ function target() {
     for (let p = h.object; p; p = p.parent) if (!p.visible) return false
     return true
   })
+  aimedModel = null
   if (!hit) return
+  // Several physical handsets share the same puzzle. Inspect the one under the cursor.
+  for (let p = hit.object; p && !aimedModel; p = p.parent) aimedModel = modelIds.get(p)
   return identify(hit.object)
 }
 function press() {
@@ -350,10 +355,13 @@ function press() {
   if (!id) return
   if (entrances[id]) {
     if (world.gates.toggle(id, player)) machine('door')
-    else say('Отстъпи от прага.')
+    else {
+      tone(135)
+      say('Отстъпи от прага.')
+    }
     return
   }
-  interact(id, game, machine)
+  interact(id, game, machine, aimedModel)
 }
 function look(dx, dy) {
   yaw -= dx * game.speed
@@ -476,7 +484,7 @@ function frame(now) {
   $('aim').classList.toggle('hot', !!id)
   $('prompt').textContent = id
     ? entrances[id]
-      ? 'Плъзни вратата • ' + entrances[id]
+      ? (world.gates.doors.find(d=>d.id===id).open ? 'Затвори • ' : 'Отвори • ') + entrances[id]
       : id === 'drawer' && state.bureau && !state.past
         ? 'Затвори чекмеджето'
         : names[id]

@@ -39,6 +39,9 @@ export function bind(game) {
     if (document.pointerLockElement) document.exitPointerLock()
   }
   function start() {
+    // A stopped reconstruction can remove notes pinned while the tape was running.
+    for (const name of pinned)
+      if (!Object.hasOwn(game.state.logs,name)) pinned.delete(name)
     // Нов запис или поправка на вече видян лист, например този от 18.11.
     const changes = Object.keys(game.state.logs).filter(name => seen[name] !== game.state.logs[name])
     $('bag').classList.toggle('new', changes.length > 0)

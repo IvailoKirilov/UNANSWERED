@@ -76,6 +76,20 @@ const routes = `<svg class="routeChart" viewBox="0 0 480 185" role="img" aria-la
   <path d="M377 105l14 23" stroke="#134a97" stroke-width="7"/>
 </svg>`
 const cards = ['Отменена', 'Разговор с Радев', 'Подготовка']
+// Only the two assembled sheets expose the two socket marks.
+function drawing(joined) {
+  return `<svg class="blueprint" viewBox="0 0 480 136" role="img"
+    aria-label="${joined ? 'Събрана схема S-4. Кръг към две черти.' : 'Половина I на чертеж S-4. Дясната част липсва.'}">
+    <path d="M8 8H472V128H8Z M8 39H472 M8 104H472" fill="none" stroke="currentColor"/>
+    <text x="20" y="29">СЕВЕР   /   S-4   •   26.X.88</text>
+    <path d="M240 40V104" stroke="currentColor" stroke-dasharray="4 4"/>
+    <path d="M42 70H88M128 70H240M62 61V79" stroke="currentColor" stroke-width="3"/>
+    <text x="20" y="121">I   /   КЛЮЧ</text>
+    ${joined ? `<g class="secondSheet" fill="none" stroke="currentColor" stroke-width="3">
+      <circle cx="108" cy="70" r="20"/><path d="M240 70H362M362 50V90M374 50V90M374 70H435M413 61V79"/>
+      </g><text x="260" y="121">II   /   СЕРВИЗ</text>` : '<text x="292" y="76">II   /   ?</text>'}
+  </svg>`
+}
 const fold = btn('plate', 'СЕРВИЗ • задръж E') + btn('pull', 'Издърпай долния рафт')
 // Розетките и падащите списъци споделят едни и същи стойности.
 const sockets = (side, marks) =>
@@ -179,7 +193,8 @@ function content(s, id) {
         btn('wait', 'Остави за следващата смяна')
       )
     case 'handle':
-      return 'НЯМА ВРЪЗКА   /   S-4' + submit('Натисни дръжката и разгъни бележката')
+      return 'НЯМА ВРЪЗКА   /   S-4<details><summary>Бележка на ключа • обърни</summary>' +
+        drawing(false) + '</details>' + submit('Натисни дръжката и разгъни бележката')
     case 'kit':
       return 'S-4   /   Упътване липсва' + submit('Вземи VHS 01 • Резервен комплект')
     case 'backlog':
@@ -302,7 +317,8 @@ function content(s, id) {
         submit('▶ Пусни')
       )
     case 'gain':
-      return 'II   /   Входяща линия' + slider('volume', 'Ниво', 4) + submit('Прослушай')
+      return 'II   /   Входяща линия' + slider('volume', 'Ниво', 4) +
+        '<div id="levelMeter" role="status"></div>' + submit('Прослушай')
     case 'cover':
       return btn('key', 'Постави ключа')
     case 'locate':
@@ -388,6 +404,7 @@ export function equipment(game) {
       }
       staticFX()
       tone(135+result.length*2,.13)
+      out.scrollIntoView({block:'nearest'})
       return
     }
     machine(
@@ -402,10 +419,10 @@ export function equipment(game) {
     close()
     game.sequence(result, before, old)
   }
-  function open(p) {
+  function open(p,modelId) {
     place = p
     s.readingFiles = p === 'records'
-    game.inspect(p)
+    game.inspect(p,modelId)
     panel.classList.remove('wiped')
     progress = { notch: 0, roll: 0 }
     selected = null
@@ -442,7 +459,7 @@ export function equipment(game) {
           map: routes,
           coat: 'В джоба има три скъсани билета.',
           camera: audioLabel,
-          locker: btn('lid', s.cabinet ? 'Затвори' : 'Отвори'),
+          locker: s.past ? 'Шкафът е заключен по време на записа.' : btn('lid', s.cabinet ? 'Затвори' : 'Отвори'),
         }[p] || 'В готовност.'
     if (p === 'terminal' && s.step === 'remote')
       body = btn('return', 'Отвори отново външната заявка')
@@ -468,7 +485,8 @@ export function equipment(game) {
     f.innerHTML = body
     if ($('talk')) bindTx()
     game.release()
-    panel.showModal()
+    if (!panel.open) panel.showModal()
+    panel.scrollTop = 0
     update()
     if (active && ['cancel', 'mute'].includes(s.step))
       wait = setTimeout(() => {
@@ -479,7 +497,7 @@ export function equipment(game) {
   function bindTx() {
     const b = $('talk')
     b.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return
+      if (e.button !== 0 || !e.isPrimary || tx) return
       b.setPointerCapture(e.pointerId)
       b.classList.add('sending')
       machine('send')
@@ -511,19 +529,27 @@ export function equipment(game) {
       out.textContent = 'Избери картонче от горния ред.'
       return
     }
-    slots = slots.map((v) => (v === selected ? null : v))
+    // Swapping occupied positions preserves all three pieces of evidence.
+    const old = slots.indexOf(selected)
+    if (old !== -1) slots[old] = slots[i]
     slots[i] = selected
     selected = null
     showSlots()
+    out.textContent = 'Подредени записи • ' + slots.filter(v=>v!==null).length + ' / 3'
+    for (const card of f.querySelectorAll('[draggable]')) card.removeAttribute('aria-pressed')
     menuSound('page')
   }
   function update() {
     const d = data()
+    if ($('levelMeter')) {
+      const bars = Math.round(d.volume / 10)
+      $('levelMeter').textContent = '▮'.repeat(bars) + '·'.repeat(10-bars) + '   ' + d.volume + '%'
+    }
     for (const road of f.querySelectorAll('[data-road]'))
       road.classList.toggle('chosen', road.dataset.road === d.path)
     if (d.channel != null) {
       s.channel = +d.channel
-      $('dial').textContent = 'CH 0' + d.channel
+      $('dial').textContent = 'Канал 0' + d.channel
     }
     if ($('signal')) {
       const left = f.elements.namedItem('from').selectedIndex - 1
@@ -543,7 +569,11 @@ export function equipment(game) {
       if (left >= 0) s.patch[[1, 0, 2][left]] = [1, 0, 2][right] ?? -1
       s.checked = connected(d)
       s.aligned = s.checked
-      s.phase = +d.level % 8
+      s.phase = +d.level
+      if (s.step === 'finalLink') {
+        f.querySelector('[data-do=green]')?.remove()
+        out.textContent = ''
+      }
       const count = d.from === '○' && d.to === '║' ? Math.max(1, 4 - Math.abs(7 - d.level)) : 0
       $('signal').textContent =
         d.level +
@@ -580,6 +610,7 @@ export function equipment(game) {
     if (e.target.value === 'Отложи') stillness()
   })
   function turn(n) {
+    if (!n) return
     if (s.step === 'local') {
       progress.notch = Math.min(8, Math.max(-8, progress.notch + n))
       update()
@@ -625,6 +656,7 @@ export function equipment(game) {
     }
     if (k.startsWith('card')) {
       selected = n
+      for (const card of f.querySelectorAll('[draggable]')) card.setAttribute('aria-pressed',card===b)
       out.textContent = cards[n] + ' → избери място'
       return
     }
@@ -710,6 +742,7 @@ export function equipment(game) {
       case 'get':
         discover(s,'key')
         b.textContent = '✓ Ключ S-4'
+        b.disabled = true
         break
       case 'roll':
         out.textContent = record06
@@ -726,11 +759,11 @@ export function equipment(game) {
         out.textContent = 'Само приемници.'
         break
       case 'key':
-        f.innerHTML = 'S-4 • Сервизен ключ поставен' + btn('overlay', 'Наложи двете половини')
+        f.innerHTML = 'S-4 • Сервизен ключ поставен' + drawing(false) + btn('overlay', 'Наложи двете половини')
         break
       case 'overlay':
         progress.overlay = true
-        f.innerHTML = 'I     ○ ───┆─── ║     II' + submit('Отвори капака')
+        f.innerHTML = drawing(true) + submit('Отвори капака')
         break
       case 'return':
         reopen(s)
@@ -783,7 +816,10 @@ export function equipment(game) {
     if (s.step === 'finalLink' && connected(d)) {
       out.innerHTML = 'Ⅰ ○    Ⅱ ○   ' + btn('green', 'III ● Сигнал')
       f.querySelector('[data-do=green]')?.remove()
-      f.append(out.querySelector('button'))
+      const channel = out.querySelector('button')
+      f.append(channel)
+      channel.focus()
+      tone(440,.23)
       return
     }
     commit(d)

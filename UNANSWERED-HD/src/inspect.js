@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { measure } from './scale.js'
+import { measure, MODEL_SPECS } from './scale.js'
 
 // Render a copy of the real model, sharing its geometry and textures.
 // Only the preview turns. The original, its ray targets and colliders stay put.
@@ -7,6 +7,16 @@ export function inspector(models, renderer) {
   const view = document.getElementById('sample')
   const box = document.getElementById('inspection')
   const rotate = document.getElementById('rotate')
+  const label = document.createElement('p')
+  label.className = 'modelLabel'
+  box.prepend(label)
+  const zoom = document.createElement('input')
+  zoom.type = 'range'
+  zoom.min = 100
+  zoom.max = 220
+  const control = document.createElement('label')
+  control.append('Увеличи',zoom)
+  box.append(control)
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(36,view.width/view.height,.01,25)
   const pivot = new T.Group()
@@ -22,6 +32,8 @@ export function inspector(models, renderer) {
   const frame = context.createImageData(view.width, view.height)
   function draw() {
     pivot.rotation.y = rotate.value * Math.PI / 180
+    camera.zoom = zoom.value / 100
+    camera.updateProjectionMatrix()
     const previous = renderer.getRenderTarget()
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)
@@ -36,6 +48,21 @@ export function inspector(models, renderer) {
     context.putImageData(frame, 0, 0)
   }
   rotate.addEventListener('input',draw)
+  zoom.addEventListener('input',draw)
+  // Pointer capture keeps a drag active even if it leaves the preview.
+  let drag
+  view.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || drag) return
+    view.setPointerCapture(e.pointerId)
+    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,angle:+rotate.value,tilt:pivot.rotation.x}
+  })
+  view.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId) return
+    rotate.value = T.MathUtils.euclideanModulo(drag.angle + (e.clientX-drag.x)*.7 + 180,360)-180
+    pivot.rotation.x = T.MathUtils.clamp(drag.tilt + (e.clientY-drag.y)*.009,-1.45,1.45)
+    draw()
+  })
+  view.addEventListener('lostpointercapture', () => { drag = null })
   const button = document.getElementById('inspect')
   let model
   button.addEventListener('click',()=>{
@@ -54,11 +81,16 @@ export function inspector(models, renderer) {
     copy.position.sub(bounds.getCenter(new T.Vector3()))
     pivot.add(copy)
     camera.position.z = bounds.getSize(new T.Vector3()).length()*1.7
+    pivot.rotation.x = .18
     rotate.value = 0
+    zoom.value = 100
     draw()
   })
-  return place => {
-    model = models[{phone:'phone1',module:'patch'}[place] || place]
+  return (place,modelId) => {
+    const id = modelId || {phone:'phone1',module:'patch'}[place] || place
+    model = models[id]
+    label.textContent = MODEL_SPECS[id]?.label || ''
+    drag = null
     button.hidden = !model
     box.hidden = true
     button.textContent = 'Оглед'

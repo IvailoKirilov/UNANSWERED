@@ -20,15 +20,18 @@ export function identify(object) {
   }
 }
 
-export function interact(id, game, machine) {
+export function interact(id, game, machine, modelId) {
   const { state, say, device } = game
   if (id === 'drawer') {
-    if (state.past) return say('Чекмеджето е заключено.')
+    if (state.past) {
+      machine('verify')
+      return say('Чекмеджето е заключено.')
+    }
     state.bureau = !state.bureau
     machine('drawer')
     return
   }
   if (id === 'bed' && state.step === 'friend') return game.sequence([150], state.past)
   machine(id === 'paper' ? 'paper' : 'focus')
-  device.open(id)
+  device.open(id, modelId)
 }

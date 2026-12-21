@@ -85,7 +85,7 @@ export const steps = {
     'parts',
     'Възстанови двупосочната връзка',
     'Трябва и да те чуват.',
-    'Завърти блоковете и вземи този с микрофон.',
+    'Обърни блоковете. Сравни двата знака на гърба с гнездото за приемане и предаване.',
   ],
   install: [
     'module',
@@ -564,10 +564,14 @@ export function play(s, n) {
     phase: s.phase,
     aligned: s.aligned,
     checked: s.checked,
+    cabinet: s.cabinet,
+    shelfTime: s.shelfTime,
   }
   s.patch = [-1, -1, -1]
   s.phase = 0
   s.checked = s.aligned = false
+  s.cabinet = false
+  s.shelfTime = 0
   s.past = n
   s.inserted = 0
   enter(s, starts[n])
@@ -617,7 +621,9 @@ export function solve(s, place, d = {}) {
     case 'memory':
     case 'boss':
     case 'friend':
-      if (d.line !== (id === 'friend' ? 'Павел' : 'Радев')) return 'Свободно. Никой не вдига.'
+      if (!d.line) return 'Избери линия на телефона.'
+      if (d.line !== (id === 'friend' ? 'Павел' : 'Радев'))
+        return id === 'friend' ? 'Никой не вдига. Кое име е под мокрия отпечатък?' : 'Търси началника на смяната.'
       break
     case 'roster':
       if (d.date !== '17.11') return 'Провери датата на назначението.'
@@ -631,8 +637,9 @@ export function solve(s, place, d = {}) {
     case 'reply':
     case 'callback':
     case 'emergency':
-      if (!d.held || s.channel !== (id === 'test' ? 4 : 6))
-        return 'Само шум. Провери канала и задръж бутона.'
+      if (!d.held) return 'Задръж бутона до края на предаването.'
+      if (s.channel !== (id === 'test' ? 4 : 6))
+        return id === 'test' ? 'Тук няма централа. Виж картончето до радиото.' : 'Само шум. Провери номера на сектора.'
       break
     case 'spare':
       if (d.block !== 'B') return 'Само приемане. Нужен е и предавател.'
@@ -658,7 +665,8 @@ export function solve(s, place, d = {}) {
       remember(s, 'С кого', '06 • Павел и Иво. Разрешен достъп само до служебния вход.')
       break
     case 'water':
-      if (d.sector !== '06' || d.issue !== 'Вода') return 'Свери с обаждането на Павел.'
+      if (d.sector !== '06') return 'Провери къде са записани Павел и Иво.'
+      if (d.issue !== 'Вода') return 'Какво е стигнало до таблото?'
       remember(s, 'Вода при таблото', '06 • Чака потвърждение.')
       break
     case 'folder':
@@ -738,16 +746,15 @@ export function solve(s, place, d = {}) {
       break
     case 'internal':
     case 'review':
-      if (
-        d.sector !== '06' ||
-        d.people !== '1' ||
-        d.issue !== (id === 'internal' ? 'Дим' : 'Медицинска помощ')
-      )
-        return 'Провери вида на аварията и броя на пострадалите.'
+      if (d.sector !== '06') return 'Линията на повикването е от друг сектор.'
+      if (d.people !== '1') return id === 'internal' ? 'Колко души са зад вратата?' : 'Павел говори. Колко души не могат да станат?'
+      if (d.issue !== (id === 'internal' ? 'Дим' : 'Медицинска помощ'))
+        return id === 'internal' ? 'Какво вижда Елена зад таблото?' : 'Каква помощ е нужна на Иво?'
       break
     case 'manual':
       if (d.page !== 'S-4') return 'Елена • Тук втори лост няма.'
-      if (d.mode !== 'Сервиз' || +d.notch !== -turns) return 'Прочети листа отгоре надолу.'
+      if (d.mode !== 'Сервиз') return 'Първо прочети режима от листа.'
+      if (+d.notch !== -turns) return 'Провери посоката и броя деления на листа.'
       remember(s, 'Врата S-4', instructions)
       break
     case 'mute':
@@ -767,12 +774,13 @@ export function solve(s, place, d = {}) {
       )
       break
     case 'buffer':
-      if (d.code?.replace(/\D/g, '') !== '06117' || d.time?.replace(/\D/g, '') !== '2355')
-        return 'Няма отмяна за този случай в посочената минута.'
+      if (!/^06-?117$/.test(d.code?.trim())) return 'Номерът не съвпада с контролната ролка.'
+      if (!/^23:?55$/.test(d.time?.trim())) return 'За тази минута няма отмяна. Виж кога угасва лампата.'
       s.verified = true
       break
     case 'audio':
-      if (d.track !== 'II' || d.time !== '23:58') return 'Чува се само вентилаторът.'
+      if (d.track !== 'II') return 'Чува се само вентилаторът. Потърси входа преди регулатора.'
+      if (d.time !== '23:58') return 'Тук няма разговор с Радев. Свери часа с ролката.'
       break
     case 'gain':
       if (!(+d.volume >= 65)) return 'Има още глас под шума.'
@@ -793,14 +801,16 @@ export function solve(s, place, d = {}) {
       s.cover = true
       break
     case 'locate':
-      if (d.where !== 'Долен вход' || d.color !== 'Синя' || d.line !== 'Радев')
-        return 'Провери мястото по сигнала от шести.'
+      if (d.line !== 'Радев') return 'Началникът на смяната чака на другата линия.'
+      if (d.where !== 'Долен вход') return 'Павел вече е изнесъл Иво. При кой вход са?'
+      if (d.color !== 'Синя') return 'Свери цвета на бариерата с думите на Павел.'
       speech = [301, 303, s.signed ? 306 : 308]
       break
     case 'route':
     case 'confirm':
-      if (d.path !== 'Река' || d.color !== 'Синя')
-        return 'Свлачище над моста. Провери подхода и цвета.'
+      if (!d.path) return 'Избери път до сектор 06.'
+      if (d.path !== 'Река') return d.path === 'Портал' ? 'От портала остават двайсет минути пеша.' : 'Свлачище над моста. Горният път е прекъснат.'
+      if (d.color !== 'Синя') return 'Пътят е проходим. Провери отново цвета на бариерата.'
       s.path = [0, 3, 4, 5]
       remember(
         s,
@@ -829,8 +839,10 @@ export function solve(s, place, d = {}) {
       } else return 'Избери действие.'
       break
     case 'local':
-      if (d.mode !== 'Сервиз' || d.notch !== -turns || s.energy !== 15)
+      if (d.mode !== 'Сервиз' || d.notch !== -turns || s.energy !== 15) {
+        setSelector(s,'',0)
         return 'Червена лампа. Селекторът се връща на нула без разход.'
+      }
       s.energy = 0
       s.ending = 'Answered'
       remember(s,'18.11 • OP.04','Всички случаи приключени. [Зачеркнато] Предадено на външна служба.')

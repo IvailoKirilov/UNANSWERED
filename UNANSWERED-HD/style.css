@@ -1601,6 +1601,21 @@ body.past #date {
   font:bold 14px var(--mono);
   box-shadow:inset 0 0 21px #32180540;
 }
+.blueprint {
+  display:block;
+  width:100%;
+  margin:12px 0;
+  font:bold 15px var(--mono);
+  color:#e7f9ef;
+  fill:currentColor;
+  background-color:#153e51;
+  background-image:linear-gradient(#b3def516 1px, transparent 1px),linear-gradient(90deg,#b3def516 1px, transparent 1px);
+  background-size:12px 12px;
+}
+.secondSheet { animation:alignSheet .55s ease-out }
+@keyframes alignSheet {from {transform:translate(24px,-12px); opacity:.15}}
+#commands [aria-pressed=true] {outline:3px solid #944021; outline-offset:1px}
+#levelMeter {color:#ffd69b;letter-spacing:.1em}
 .routeChart .chosen {stroke:#14764c;stroke-width:6}
 .routeChart .chosen[data-road="Мост"] {stroke:#aa4225}
 
@@ -1644,9 +1659,11 @@ body.past #snow {animation:tracking 4s steps(15) infinite}
 #world.actionable {cursor:pointer}
 #aim.hot {filter:drop-shadow(0 0 6px #fbb967)}
 #inspection:not([hidden]) ~ #commands {display:none}
-#sample {width:100%; display:block}
+#sample {width:100%; max-height:45vh; object-fit:contain; display:block; cursor:grab; touch-action:none}
+#sample:active {cursor:grabbing}
+.modelLabel {color:#ffd590; font: bold 16px var(--mono); margin:6px 0}
 #inspection label {display:flex; gap:20px; margin:16px 0}
-#rotate {flex:1}
+#inspection input {flex:1}
 #commands .part {transition:transform .35s ease}
 #device {max-height:92vh; overflow:auto}
 #commands button:hover {outline:2px solid #ffc680; outline-offset:2px}
