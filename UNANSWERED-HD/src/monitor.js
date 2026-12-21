@@ -4,12 +4,16 @@ import { localLighting } from './rendering.js'
 
 // The desk recording is seen through the same curved, reflective CRT as the
 // standby display. Limit the second camera to VHS cadence and close views.
-export function monitor(renderer, scene, camera, world) {
+export function deskCamera(scene) {
   const recorder = new T.PerspectiveCamera(54, 4 / 3, 0.06, 6)
   const eye = scene.getObjectByName('desk-camera')
   eye.getWorldPosition(recorder.position)
   eye.getWorldQuaternion(recorder.quaternion)
   recorder.rotateY(Math.PI)
+  return recorder
+}
+export function monitor(renderer, scene, camera, world) {
+  const recorder = deskCamera(scene)
   const frame = new T.WebGLRenderTarget(384, 288)
   const surface = world.crt.material
   const active = { value: 0 }

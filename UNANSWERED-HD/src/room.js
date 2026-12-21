@@ -414,7 +414,7 @@ export function room(parent, s) {
   radio.scale.set(.30,.30,.30)
   panels.radio = radio
   radio.userData = { panel: 'radio', distance: 1.425 }
-  const { knob: mark, needle } = receiver(radio)
+  const { knob: mark, needle, meter } = receiver(radio)
   soften(box(radio, 0, -0.254, -0.349, 1.285, 0.153, 0.699, green))
   soften(box(radio, 0.273, 0.408, -0.169, 0.651, 0.152, 0.334, dark))
   screen(radio, 0.273, 0.408, 0.011, 0.582, 0.119, () => radioDisplay(s), '#ffbd69')
@@ -912,6 +912,8 @@ export function room(parent, s) {
     move(door.rotation, 'y', won ? 1.53 : s.ending ? 0.075 : 0)
     move(hatch.rotation, 'x', s.archive && !s.past ? 2.67 : 0)
     move(needle.position, 'x', -0.214 + 0.0612 * s.channel)
+    const failed = !s.past && (s.step === 'spare' || s.step === 'install')
+    move(meter.rotation, 'z', failed ? .91 : -.18 + .09 * Math.sin(t * 17))
     move(mark.rotation, 'z', (-s.channel * Math.PI) / 4)
     inserted.position.z = T.MathUtils.damp(
       inserted.position.z,
@@ -945,11 +947,11 @@ export function room(parent, s) {
       b.cap.material = material(litSite(s, i) ? 0xffac41 : 0x567169)
       move(b.position, 'z', litSite(s, i) ? 0.019 : 0.048)
     })
-    const stopped = false
-    const frozenMinute = s.ending === 'Answered' ? 48 : 47
-    const hour = stopped ? 11 + frozenMinute / 60 : (s.hour % 12) + s.minute / 60
-    move(hr.rotation, 'z', (-hour * Math.PI) / 6)
-    move(min.rotation, 'z', (-(stopped ? frozenMinute : s.minute) * Math.PI) / 30)
+    // The puzzle advances before speech ends. Keep the hands on the recorded minute.
+    const hour = s.frameTime ? Number(s.frameTime.slice(-5,-3)) : s.hour
+    const minute = s.frameTime ? Number(s.frameTime.slice(-2)) : s.minute
+    move(hr.rotation, 'z', -((hour % 12 + minute / 60) * Math.PI) / 6)
+    move(min.rotation, 'z', -minute * Math.PI / 30)
     overhead.intensity =
       (s.past === 2 || (!s.locked && !s.past) ? 12 : s.past === 3 ? 1 : s.stage >= 8 ? 1.1 : 1.68) +
       0.13 * Math.sin(t * 46)
@@ -965,5 +967,5 @@ export function room(parent, s) {
   }
   Object.assign(models, { drawer, door, radio, terminal:console04, locker, paper:sheet, clock, map, patch:panels.patch, scope:panels.scope })
   for (const {leaf,id} of gates.doors) models[id] = leaf
-  return { models, crt, landing, gates, door, drawer, lid, panels, colliders, animate, parts, tv }
+  return { models, crt, landing, gates, door, drawer, lid, panels, colliders, animate, parts, tv, meter }
 }

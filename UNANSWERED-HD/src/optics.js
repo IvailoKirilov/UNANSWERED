@@ -105,7 +105,7 @@ export function optics(renderer, scene, camera) {
  // Keep the environment probe when the reflected object is outside the viewport.
  vec3 polish(vec3 p, vec3 base) {
    vec3 pos=(world*vec4(p,1.)).xyz;
-   bool table=abs(pos.y-.9115)<.004 && pos.z < -2.29 && abs(pos.x)<3.01;
+   bool table=abs(pos.y-.74743)<.004 && pos.z < -2.29 && abs(pos.x)<3.01;
    bool plank=abs(pos.y+.001)<.003 && (abs(pos.x-.09)>1.307 || abs(pos.z+.141)>1.752);
    if(!table&&!plank)return base;
    vec3 n=vec3(world[0].y,world[1].y,world[2].y);
@@ -143,7 +143,7 @@ export function optics(renderer, scene, camera) {
  // Reject segments entirely outside both the task lamp and moonlight volumes.
  vec2 q0=o.xy+vec2(-.42,.47)*(o.z+3.46);
  vec2 q1=endPoint.xy+vec2(-.42,.47)*(endPoint.z+3.46);
- bool moon=all(lessThan(min(q0,q1),vec2(2.54,2.72))) && all(greaterThan(max(q0,q1),vec2(-2.54,1.06)));
+ bool moon=all(lessThan(min(q0,q1),vec2(2.54,2.23))) && all(greaterThan(max(q0,q1),vec2(-2.54,.87)));
  bool lamp=min(o.x,endPoint.x)<-1.0 && max(o.x,endPoint.x)>-2.7 &&
            min(o.z,endPoint.z)<-2.05 && min(o.y,endPoint.y)<1.55 && max(o.y,endPoint.y)>.8;
  if(!moon&&!lamp)return vec3(0.);
@@ -155,11 +155,11 @@ export function optics(renderer, scene, camera) {
  vec2 q=p.xy+vec2(-.42,.47)*z;
  float k=smoothstep(.04,.19,z)*exp(-max(0.,z)*.74);
  k*=1.-smoothstep(2.16,2.54,abs(q.x));
- k*=1.-smoothstep(.52,.83,abs(q.y-1.89));
+ k*=1.-smoothstep(.43,.68,abs(q.y-1.55));
  v+=k*(.16+.84*smoothstep(.01,.19,abs(sin(q.x*2.618))));
  }
  if(lamp){
- vec3 b=p-vec3(-1.905,1.525,-2.889);
+ vec3 b=p-vec3(-1.905,1.25,-2.889);
  warm+=(1.-smoothstep(.0,.51,length(b.xz+vec2(.34,-.37)*(-b.y))))*smoothstep(.02,.19,-b.y)*smoothstep(-.77,-.32,b.y);
  }
  }

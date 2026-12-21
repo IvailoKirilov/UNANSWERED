@@ -14,7 +14,7 @@ import {
   connected,
   clock,
 } from './game.js'
-import { machine, tone, menuSound, staticFX } from './audio.js'
+import { machine, tone, menuSound, staticFX, stillness } from './audio.js'
 const $ = (id) => document.getElementById(id)
 const btn = (id, title, attr = '') =>
   '<button type="button" data-do="' + id + '" ' + attr + '><span>' + title + '</span></button>'
@@ -577,7 +577,7 @@ export function equipment(game) {
           .forEach((n, i) => tone(n, 0.19, i * 0.24))
       else staticFX()
     }
-    if (e.target.value === 'Отложи') menuSound('page')
+    if (e.target.value === 'Отложи') stillness()
   })
   function turn(n) {
     if (s.step === 'local') {

@@ -47,7 +47,11 @@ export function fittings({ N, S, door, radio, terminal, box, cyl, group, label, 
   soften(box(housing,0,0,0,.46,.54,.065,0x253936),.018)
   screen(housing,0,.15,.041,.37,.105,() => s.ending ? 'ОТВОРЕНО' : s.cover ? 'СЕРВИЗ' : 'НЯМА ВРЪЗКА')
   label(housing,0,-.2,.035,.35,.059,'S-4   •   1988','#e1c897','#271f16')
-  const cover = group(housing,-.21,.06,.05)
+  const cover = group(housing,-.21,.06,.115)
+  // Leave clearance for the selector pointer behind the hinged lid.
+  for (const x of [-.205,.205]) box(housing,x,-.045,.066,.012,.214,.075,black)
+  for (const y of [-.15,.06]) box(housing,0,y,.066,.42,.012,.075,black)
+  label(door,.98,1.32,.081,.32,.098,'26.X.88  /  OP.04','#e1c897','#4f3026').rotation.z=-.07
   soften(box(cover,.21,-.105,0,.42,.21,.03,0x546564),.009)
   label(cover,.21,-.105,.016,.32,.067,'СЕРВИЗ','#873e20')
   const knob = group(housing,0,-.05,.05)

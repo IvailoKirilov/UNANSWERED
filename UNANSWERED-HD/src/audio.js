@@ -19,8 +19,7 @@ let ctx,
   room,
   send,
   playback,
-  hissLevel,
-  silent = false
+  hissLevel
 const buses = {}
 const random = (lo, hi) => lo + Math.random() * (hi - lo)
 function gain(value, target) {
@@ -154,14 +153,19 @@ export function recording(era) {
   const t = ctx.currentTime
   playback.frequency.setTargetAtTime([18000, 4900, 3600, 2400][era] || 18000, t, 0.14)
   hissLevel.gain.setTargetAtTime(era ? 0.018 + era * 0.008 : 0, t, 0.17)
-  rain.gain.setTargetAtTime(silent ? 0 : era ? 0.42 : 1, t, 0.18)
+  rain.gain.setTargetAtTime(era ? 0.42 : 1, t, 0.18)
 }
 export function mute() {
   ctx?.suspend()
 }
 export function stillness() {
-  silent = true
-  rain?.gain.setTargetAtTime(0, ctx.currentTime, 0.45)
+  if (!ctx) return
+  soundCue('За миг настъпва тишина')
+  const t = ctx.currentTime
+  const level = duck.gain
+  level.cancelScheduledValues(t)
+  level.setTargetAtTime(.01,t,.025)
+  level.setTargetAtTime(1,t+.55,.09)
 }
 // Negative frequencies select a filtered noise burst. Positive ones excite a resonant mode.
 function hit(hz, duration, level, delay = 0, side = 0, end = hz, bus = 'effects', attack = 0.003) {
@@ -184,7 +188,7 @@ function hit(hz, duration, level, delay = 0, side = 0, end = hz, bus = 'effects'
   src.stop(t + duration + 0.01)
 }
 export function tone(f = 280, d = 0.11, delay = 0) {
-  soundCue('Тон • '+f+' Хц')
+  soundCue('Тон • '+f+' Hz', delay)
   if (!ctx) return
   const t = ctx.currentTime + delay,
     src = ctx.createOscillator(),
@@ -202,8 +206,8 @@ export function staticFX() {
   hit(-2900, 0.49, 0.21, 0, -0.2, 740)
   hit(-1700, 0.29, 0.12, 0.1, 0.25, 410)
 }
-export function contact(side, delay = 0, level = 0.075) {
-  soundCue('Стъпки')
+export function contact(side, delay = 0, level = 0.075, footstep = true) {
+  if (footstep) soundCue(delay ? 'Още стъпки зад теб' : 'Стъпки', delay)
   if (recorded('step', side, level * 8, delay)) return
   const f = random(93, 126)
   hit(f, 0.41, level * 1.65, delay, side, f * 0.52, 'effects', 0.009)
@@ -212,6 +216,7 @@ export function contact(side, delay = 0, level = 0.075) {
   hit(-3800, 0.12, level * 0.46, delay + 0.083, side, 1200)
 }
 export function menuSound(kind = 'tick') {
+  if (kind === 'page') soundCue('Прелистване')
   if (!ctx || ctx.state === 'suspended') return
   const page = kind === 'page',
     heavy = kind !== 'tick'
@@ -242,7 +247,6 @@ export function bell() {
     }
 }
 export function distant(late) {
-  if (silent) return
   soundCue('Далечен тътен')
   const f = late ? 73 : 146.83
   for (const ratio of [1, 1.009, 1.5, late ? 2.12 : 2.38]) {
@@ -277,7 +281,7 @@ export function machine(id) {
   if (/^(drawer|locker|door|toolbox)/.test(id)) {
     hit(-230, 0.56, 0.58, 0.01, -0.15, 600, 'effects', 0.072)
     hit(248 * f, 0.37, 0.033, 0.08, 0.15, 174, 'effects', 0.034)
-    contact(0.15, 0.31, 0.095)
+    contact(0.15, 0.31, 0.095, false)
   }
   if (/^(line|release|test|phone|vhs|join|cut|submit|erase)/.test(id)) {
     hit(-880, 0.18, 0.35, 0.048)
@@ -321,17 +325,73 @@ export function voiceMix(track,actor,past,archive) {
   voice.wet.gain.value = archive ? .16 : .035
   voice.clean.gain.value = remote ? .18 : .92
   voice.line.gain.value = remote ? .94 : .08
+  duck.gain.cancelScheduledValues(ctx.currentTime)
   duck.gain.setTargetAtTime(.42,ctx.currentTime,.06)
 }
 export function releaseVoice() {
   if (duck) duck.gain.setTargetAtTime(1,ctx.currentTime,.18)
 }
-let captionTimer
-export function soundCue(text) {
-  const cue = document.getElementById('soundCue')
-  cue.textContent = '[' + text + ']'
-  clearTimeout(captionTimer)
-  captionTimer = setTimeout(()=>cue.textContent='',1450)
+// Keep simultaneous sounds legible, including when a modal hides the HUD.
+const cues = new Map()
+export function soundCue(text, delay = 0) {
+  const parent = document.querySelector('dialog[open]') || document.getElementById('hud')
+  if (delay) {
+    setTimeout(() => {
+      if (parent.matches('dialog[open], #hud:not([hidden])')) soundCue(text)
+    }, delay * 1000)
+    return
+  }
+  let cue = parent.querySelector('.effectCue, #soundCue')
+  if (!cue) {
+    cue = document.createElement('span')
+    cue.className = 'effectCue'
+    parent.append(cue)
+  }
+  const active = cues.get(cue) || new Map()
+  cues.set(cue, active)
+  const draw = () => {
+    cue.textContent = [...active.keys()].slice(-3).map(name => '['+name+']').join(' ')
+  }
+  clearTimeout(active.get(text))
+  active.set(text,setTimeout(() => { active.delete(text); draw() },1450))
+  draw()
+}
+
+// These sounds belong to a line, so skipping a speech cannot start a later scene's effects.
+export function sceneSound(event,id) {
+  if (event === 'intro' && id === 8) soundCue('Дъжд • чистачки')
+  if (event === 'test' && typeof id === 'string') staticFX()
+  if (event === 'friend' && id === '[Дълга пауза.]') stillness()
+  if (event === 'play1') {
+    bell()
+    for (const side of [-.8,.65])
+      for (const delay of [.12,.34,.56]) hit(side<0?680:1210,.22,.034,delay,side)
+  }
+  if (typeof id !== 'string') return
+  if (id.includes('Телефонът звъни') && event !== 'intro') bell()
+  if (id.includes('сандък')) {
+    soundCue('Стържене на сандък')
+    hit(-510,.84,.19,0,-.34,130,'effects',.09)
+    hit(-180,.32,.28,.66,-.16,84)
+  }
+  if (event === 'folder' || event === 'silence' || event === 'reconnect') {
+    soundCue('Принтер')
+    for (let i=0;i<8;i++) hit(-940,.065,.09,i*.072,.5,410)
+  }
+  if (event === 'august') tone(440,.6)
+  if (event === 'friend' && id.includes('набира')) {
+    tone(425,.24)
+    tone(425,.24,.42)
+  }
+  if (event === 'gain') {
+    soundCue('Стоп • вентилатор')
+    hit(-970,.11,.14,0,0,220)
+    hit(-153,3,.18,.1,.55,153)
+  }
+  if (event === 'local' || event === 'handle') {
+    soundCue('Реле')
+    hit(-470,.19,.28,0,0,110)
+  }
 }
 export function latch() {
   soundCue('Щрак… щрак')

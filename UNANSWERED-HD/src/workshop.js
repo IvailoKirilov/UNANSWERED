@@ -314,7 +314,9 @@ export function workshop({ group, label, texture }) {
       },
       0.31,
     )
-    slab(radio, 0.254, 0.196, 0.036, 0.004, 0.109, 0.003, red, card).rotation.z = 0.39
+    // The signal meter pivots independently of the horizontal tuning scale.
+    const meter = group(radio, .282, .144, .037)
+    slab(meter, 0, .051, 0, .006, .102, .003, red, card)
     disc(radio, 0.484, 0.227, 0.026, 0.029, 0.035, nickel)
     disc(radio, 0.484, 0.227, 0.046, 0.021, 0.015, 0xff461d, bulb)
     label(radio, 0.48, 0.156, 0.014, 0.066, 0.029, 'RX')
@@ -387,7 +389,7 @@ export function workshop({ group, label, texture }) {
       black,
       resin,
     )
-    return { knob: knobGroup, needle }
+    return { knob: knobGroup, needle, meter }
   }
 
   function television(p) {

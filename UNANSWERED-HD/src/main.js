@@ -1,6 +1,6 @@
 import { inspector } from './inspect.js'
 import { debugStation } from './debug.js'
-import { monitor } from './monitor.js'
+import { monitor, deskCamera } from './monitor.js'
 import { director, thresholdTime } from './cinema.js'
 import { entrances, identify, interact } from './interaction.js'
 import { resolveBody, resolveLocker } from './motion.js'
@@ -14,7 +14,7 @@ import { linesBG } from './lines.js'
 import voices from './voices.js'
 import { positionSound, voiceMix, releaseVoice } from './audio.js'
 import { bind } from './input.js'
-import { machine, bell, distant, recording, tone, staticFX, contact, spool } from './audio.js'
+import { machine, bell, distant, recording, tone, staticFX, contact, spool, sceneSound } from './audio.js'
 
 const $ = (id) => document.getElementById(id)
 const scene = new T.Scene(),
@@ -46,6 +46,7 @@ const state = newGame(),
   world = room(scene, state)
 const debug = new URLSearchParams(location.search).get('debug') === '1' ? debugStation(scene,camera,world) : null
 const updateMonitor = monitor(renderer, scene, camera, world)
+const recorder = deskCamera(scene)
 const film = director(scene, camera, world, state)
 const recordings = import.meta.glob('./recordings/voice/*.mp3', {
   eager: true,
@@ -197,10 +198,10 @@ function advance() {
   if (eventName !== 'leave') film.cue(eventName, id, cueIndex++)
   lineTime = 0
   autoTime = Math.max(3, text.length / 14 + 0.9)
+  sceneSound(eventName,id)
   if (eventName === 'intro' && id === 9) staticFX()
   if (id === 125 || id === 129 || id === 240 || id === 341) staticFX()
   if (id === 150 || id === 159 || id === 291) distant(true)
-  if (eventName === 'august' && typeof id === 'string') tone(440, 0.48)
   if (id === 109) [330, 392, 494].forEach((f, i) => tone(f, 0.18, i * 0.23))
   $('speaker').textContent = actor
   $('lineText').textContent = text
@@ -223,7 +224,7 @@ function advance() {
     track.play().catch((error) => {
       if (current === track.src && error.name !== 'AbortError') playing = false
     })
-  } else if (!voices[id]) machine('focus')
+  }
 }
 track.addEventListener('timeupdate', () => {
   if (playing && track.duration)
@@ -257,7 +258,6 @@ function sequence(lines, before, old) {
       $('world').animate([{ opacity: 0 }, { opacity: 1 }], 800)
       staticFX()
     }
-    if (old === 'august') tone(440, 0.6, 0.35)
     if (old === 'friend' || old === 'mute' || old === 'gain')
       $('world').animate([{ opacity: 0 }, { opacity: 0.2 }, { opacity: 1 }], 950)
     finish()
@@ -277,10 +277,11 @@ function transport(dt) {
     // Match the CRT cut at peak static, then descend into the operator's eyes.
     const desk = state.past !== 2
     const end = desk ? new T.Vector3(-1.53,1.59,-.84) : new T.Vector3(7.08,1.59,1.68)
-    const from = desk ? new T.Vector3(-.84,2.38,-2.36) : new T.Vector3(6,2.23,.94)
+    const from = desk ? recorder.position : new T.Vector3(6,2.23,.94)
     const blend = T.MathUtils.smoothstep(f,.48,1)
     camera.position.lerpVectors(from,end,blend)
-    camera.lookAt(desk ? new T.Vector3(-1.45,.76,-2.68) : new T.Vector3(9.3,1.4,1.92))
+    if (desk) camera.quaternion.copy(recorder.quaternion)
+    else camera.lookAt(9.3,1.4,1.92)
     const eyes = new T.Euler(desk ? -.19 : -.08,desk ? .35 : -Math.PI/2,0,'YXZ')
     camera.quaternion.slerp(new T.Quaternion().setFromEuler(eyes),blend)
   }

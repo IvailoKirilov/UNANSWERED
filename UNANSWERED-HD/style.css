@@ -1609,6 +1609,21 @@ body.past #date {
 .dimensions span:first-child { left:50%; top:8%; color:#ffcb86 }
 
 #soundCue {position:absolute; left:50%; transform:translateX(-50%); top:12%; font:14px var(--mono); color:#ffdfae}
+#soundCue:not(:empty), .effectCue:not(:empty) {
+  padding: 5px 9px;
+  background: #041010e8;
+  color: #ffdfae;
+  text-align: center;
+  font: 14px/1.35 var(--mono);
+}
+.effectCue {
+  position: fixed;
+  z-index: 20;
+  bottom: 1vh;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
 body.past.cinema #hud header {visibility:visible; top:7%}
 body.past.cinema #bag {visibility:hidden}
 body.past #snow {animation:tracking 4s steps(15) infinite}

@@ -59,7 +59,7 @@ export function forest(N) {
   for (let i = 0; i < 62; i++) {
     const z = -2 - rand() * 12,
       x = (rand() - 0.5) * Math.min(21, 8 - z)
-    if (Math.abs(x - 0.9) < 1.6 && z > -9) continue
+    if (Math.abs(x) < 3.65 && z > -10.6) continue
     const h = 5 + rand() * 7
     rod(vec(x, -2, z), vec(x, h, z), 0.055 + rand() * 0.124, z < -9 ? 0x486878 : 0x111f28)
     for (let j = 0; j < 72; j++) {
@@ -104,6 +104,24 @@ export function forest(N) {
   const floor = new T.Mesh(land, new T.MeshBasicMaterial({ color: 0x172b32 }))
   floor.position.set(0, -0.8, -7)
   yard.add(floor)
+  // River below the access bridge. A narrow, curved strip reflects the rows of lights.
+  const river = new T.CatmullRomCurve3([
+    vec(-9,.02,-4.4),vec(-4,.05,-5.7),vec(.5,.02,-4.75),vec(5,.03,-5.5),vec(9,.02,-5)
+  ])
+  const water = new T.PlaneGeometry(1,1,48,1)
+  const bank = water.attributes.position
+  for (let i=0;i<bank.count;i++) {
+    const p = river.getPoint(bank.getX(i)+.5)
+    bank.setXYZ(i,p.x,p.y,p.z-bank.getY(i)*.83)
+  }
+  water.computeVertexNormals()
+  yard.add(new T.Mesh(water,new T.MeshStandardMaterial({color:0x274d5e,roughness:.16,metalness:.45})))
+  for (const x of [-.65,.65]) {
+    rod(vec(x,.26,-4),vec(x,.26,-5.7),.048,0x6a655b)
+    for (const z of [-4,-5.7]) rod(vec(x,-.45,z),vec(x,.26,z),.065,0x756653)
+  }
+  for (let i=0;i<12;i++)
+    rod(vec(-.66,.09,-4-i*.15),vec(.66,.09,-4-i*.15),.087,0x63544a)
   for (let x = -7; x < 8; x += 1.75) rod(vec(x, -1, -3.3), vec(x, 1.08, -3.3), 0.038, 0x26373d)
   for (const y of [0.48, 0.87, 1]) rod(vec(-8, y, -3.3), vec(8, y, -3.3), 0.011, 0x0d1d25)
   const joint = (i, j) =>
@@ -131,8 +149,13 @@ export function forest(N) {
   const markers = []
   for (let row=0; row<6; row++)
     for (let j=0;j<20;j++)
-      markers.push([new T.Matrix4().makeTranslation(-4+j*.48,.18+row*.21,-6-row*.75),
-        row===5 ? 0x18202a : 0xffc475])
+      markers.push([new T.Matrix4().makeTranslation(-3.42+j*.36,.3+row*.28,-6-row*.75),
+        row===5 ? 0x394550 : 0xffc475])
+  // A concrete ledge remains visible even where the lamps have lost power.
+  const ledges = []
+  for (let row=0; row<6; row++)
+    ledges.push([new T.Matrix4().makeTranslation(0,.15+row*.28,-6-row*.75),0x435361])
+  batch(new T.BoxGeometry(7.15,.15,.48),new T.MeshStandardMaterial(),ledges)
   batch(new T.SphereGeometry(.041,6,4),new T.MeshBasicMaterial({fog:false}),markers)
   // A second bank of lit station windows gradually approaches during the outage.
   const copy = new T.Group()

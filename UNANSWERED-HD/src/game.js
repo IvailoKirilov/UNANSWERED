@@ -522,7 +522,7 @@ export function newGame() {
   }
 }
 export const site = (s) => steps[s.step][0]
-export const clock = (s) =>
+export const clock = (s) => s.frameTime?.slice(-5) ||
   String(s.hour).padStart(2, '0') + ':' + String(s.minute).padStart(2, '0')
 export function remember(s, k, v) {
   s.logs[k] = v
@@ -869,6 +869,7 @@ export function ending(s) {
 
 // A single tape can span several days. All displays use the same timeline.
 export function shiftDate(s) {
+  if (s.frameTime) return s.frameTime.slice(0,8)
   if (s.past !== 3) return dates[s.past]
   if (s.step === 'report') return dates[5]
   return dates[['loop','friend'].includes(s.step) ? 3 : 4]

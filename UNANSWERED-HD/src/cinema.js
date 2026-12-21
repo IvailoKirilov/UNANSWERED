@@ -11,9 +11,9 @@ const shots = {
   service: [[5.86,1.64,.96],[6.63,1.48,.67],[8.65,1.22,-.28]],
   overhead: [[-.75,2.38,-2.39],[-.81,2.32,-2.51],[-.86,.8,-2.75]],
   hill: [
-    [-2.8, 1.56, -4.06],
-    [0.65, 1.56, -4.72],
-    [0.9, 1.54, -10.5],
+    [-1.4, 1.93, -4.06],
+    [-.28, 2.08, -5.42],
+    [-.68, .47, -10.5],
   ],
   arrival: [
     [1.55, 1.86, -5.38],
@@ -45,6 +45,10 @@ const shots = {
     [-0.36, 1.4, -1.56],
     [-.42,.85,-2.51],
   ],
+  meter: [[-.16,1.08,-1.92],[-.31,.93,-2.14],[-.36,.88,-2.47]],
+  handset: [[-2.44,1.13,-2.08],[-2.63,.98,-2.13],[-2.85,.88,-2.56]],
+  ticket: [[2.52,1.51,-.47],[2.97,1.16,-.77],[3.3,.51,-1.11]],
+  controller: [[.35,1.39,2.52],[.75,1.19,2.73],[1.03,1.04,3.21]],
   window: [
     [-1.42, 1.64, -1.35],
     [0.25, 1.86, -1.62],
@@ -118,14 +122,14 @@ const montage = {
   cover: ['lock'],
   hello: ['phone'],
   roster: ['watch'],
-  test: ['radio', 'phone'],
+  test: ['meter', 'radio'],
   install: ['link', 'phone', 'receiver'],
   silence: ['print'],
   jobs: ['radio'],
   reply: ['radio', 'window'],
   folder: ['print'],
   handle: ['entrance', 'lock', 'phone', 'window'],
-  play1: ['archive'],
+  play1: ['phone'],
   overtime: ['phone', 'watch', 'receiver'],
   plate: ['file'],
   drawing: ['file'],
@@ -137,7 +141,7 @@ const montage = {
   tomorrow: ['monitor'],
   roll: ['print'],
   play3: ['room', 'bed'],
-  loop: ['bed', 'receiver'],
+  loop: ['ticket', 'receiver'],
   friend: ['receiver', 'bed', 'phone', 'room'],
   emergency: ['radio', 'window'],
   internal: ['phone', 'radio'],
@@ -156,7 +160,7 @@ const montage = {
   review: ['watch'],
   decision: ['radio'],
   confirm: ['map'],
-  local: ['lock'],
+  local: ['controller'],
   remote: ['entrance', 'lock'],
 }
 
@@ -174,6 +178,15 @@ function windshield(scene) {
   }
   bar(rig, 0, -0.415, -0.63, 2.2, 0.23, 0.26)
   bar(rig, 0, -0.303, -0.65, 2.2, 0.012, 0.09, rim)
+  // Windscreen pillars and a dim instrument strip, fixed to the driver's seat.
+  for (const sign of [-1,1]) {
+    bar(rig,sign*.77,0,-.75,.065,1.28,.07).rotation.z = sign*.27
+    bar(rig,sign*.73,0,-.745,.012,1.28,.07,rim).rotation.z = sign*.27
+  }
+  bar(rig,0,.423,-.71,2,.096,.06)
+  const dash = new T.MeshBasicMaterial({color:0xe49947})
+  for (let i=0;i<13;i++)
+    bar(rig,-.31+.019*i,-.308,-.59,.004,i%3 ? .012 : .022,.005,dash)
   const pane = scene.getObjectByName('rainGlass').clone()
   pane.name = 'windshield'
   pane.material = pane.material.clone()
@@ -218,7 +231,7 @@ export function director(scene, camera, world, state) {
   const wind = windshield(scene)
   const beam = new T.SpotLight(0xffdf9f,0,12,.54,.75)
   scene.add(beam,beam.target)
-  let path, target, previous, eventName
+  let path, target, previous, eventName, edit
   const side = new T.Vector3()
   function lens(fov,focus) {
     camera.fov = fov
@@ -230,10 +243,10 @@ export function director(scene, camera, world, state) {
     time = 0,
     closing = false
   function select(name) {
-    if (name === shot && (!name || time < 1.4)) return
+    if (name === shot) return
     if (name && shot && time < .75 && eventName !== 'intro' && name !== 'return') return
     previous = shot
-    if (name && name === previous) name = name === 'room' ? 'watch' : 'room'
+    edit?.cancel()
     if (name) {
       const [a,b,c] = shots[name].map(v=>new T.Vector3(...v))
       // Arc sideways around the sightline. Never swing off the exit threshold.
@@ -245,9 +258,9 @@ export function director(scene, camera, world, state) {
       const canvas = document.getElementById('world')
       // Closely matched views cut directly. A change of room dips to black.
       if (['service','archive','overhead'].includes(name))
-        canvas.animate([{opacity:.06},{opacity:1}],400)
+        edit = canvas.animate([{opacity:.06},{opacity:1}],400)
       else if (previous && ['window','radio'].includes(name))
-        canvas.animate([{filter:'blur(6px)',transform:'scale(1.09) translateX(3%)'},{filter:'blur(0)',transform:'none'}],170)
+        edit = canvas.animate([{filter:'blur(6px)',transform:'scale(1.09) translateX(3%)'},{filter:'blur(0)',transform:'none'}],170)
     } else {
       beam.intensity = 0
       lens(camera.userData.baseFov || 64,0)
@@ -263,6 +276,9 @@ export function director(scene, camera, world, state) {
     if (event === 'intro')
       return select({ 8: 'hill', 9: 'arrival', 10: 'window', 12: 'entrance' }[id] || 'lock')
     if (event === 'leave') return select('cross')
+    if (event === 'friend' && id === 159) return select('handset')
+    if (event === 'manual' && (id === 203 || id === 205)) return select('controller')
+    if (event === 'mute' && id === 240) return select('meter')
     const list = montage[event]
     const hold = ['backlog', 'friend', 'mute', 'overtime', 'play2', 'august'].includes(event)
       ? 2
@@ -287,7 +303,8 @@ export function director(scene, camera, world, state) {
     const wide = ['room','hill','service','archive','cross','return'].includes(shot)
     point.copy(target).addScaledVector(side,(u-.5)*.11)
     point.y += .035*(1-u)
-    if (shot==='lock' && state.ending) point.x += Math.sin(world.door.rotation.y)*.19
+    if (shot==='lock') point.x += Math.sin(world.door.rotation.y)*.19
+    if (shot==='meter') point.x -= .055*Math.sin(world.meter.rotation.z)
     const distance = camera.position.distanceTo(point)
     lens((wide ? 69 : 54) - (wide ? 5 : 8)*u, distance+.65*(1-T.MathUtils.smoothstep(time,0,1.2)))
     beam.intensity = drive || shot==='arrival' ? 85 : 0
@@ -321,5 +338,12 @@ export function director(scene, camera, world, state) {
       }
     }
   }
-  return { cue, update, stop: () => select(null) }
+  function stop() {
+    if (eventName === 'intro') {
+      world.door.rotation.y = 0
+      world.landing.visible = false
+    }
+    select(null)
+  }
+  return { cue, update, stop }
 }
