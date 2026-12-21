@@ -225,7 +225,7 @@ export function optics(renderer, scene, camera) {
       1 / camera.projectionMatrix.elements[5],
     )
   }
-  const pane = new T.Box3(new T.Vector3(-2.45, 1.04, -3.55), new T.Vector3(2.45, 2.73, -3.45))
+  const pane = new T.Box3(new T.Vector3(-2.45, .85, -3.55), new T.Vector3(2.45, 2.25, -3.45))
   const view = new T.Frustum(), projection = new T.Matrix4()
   const exterior = scene.getObjectByName('exterior')
   function render(s) {

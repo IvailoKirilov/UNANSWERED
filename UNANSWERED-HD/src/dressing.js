@@ -154,7 +154,7 @@ export function setDressing({
     }
   })
   const ring = new T.Mesh(
-    new T.PlaneGeometry(0.21, 0.21),
+    new T.PlaneGeometry(.105, .105),
     new T.MeshBasicMaterial({ map: stain, transparent: true, depthWrite: false }),
   )
   ring.position.set(-1.126, 0.913, 0.759)
@@ -215,7 +215,7 @@ export function setDressing({
           y = 309 + Math.floor(i / 7) * 120
         c.strokeStyle = '#544839'
         c.strokeRect(x, y, 99, 120)
-        const d = i - 1
+        const d = i
         if (d > 0 && d <= 30) {
           c.fillStyle = i % 7 > 4 ? '#a23d26' : '#171a1a'
           c.fillText(String(d).padStart(2, '0'), x + 23, y + 72)
@@ -274,26 +274,26 @@ export function setDressing({
     )
   bevel(radio, -0.02, -0.181, 0.005, 1.216, 0.009, 0.012, copper)
   // Main door. The warning lens sits in a cast-metal cage.
-  bevel(S, -1, 2.447, 0.133, 0.698, 0.233, 0.158, tar, 0.04)
+  bevel(S, -1, 2.637, 0.133, 0.698, 0.233, 0.158, tar, 0.04)
   for (const sign of [-1, 1]) {
-    bevel(S, -1 + sign * 0.293, 2.46, 0.232, 0.075, 0.183, 0.199, steel, 0.025)
-    bevel(S, -1, 2.46 + sign * 0.077, 0.234, 0.528, 0.026, 0.18, steel)
+    bevel(S, -1 + sign * 0.293, 2.65, 0.232, 0.075, 0.183, 0.199, steel, 0.025)
+    bevel(S, -1, 2.65 + sign * 0.077, 0.234, 0.528, 0.026, 0.18, steel)
   }
   for (let i = -3; i <= 3; i++)
     wire(
       S,
       [
-        [-1 + i * 0.074, 2.372, 0.237],
-        [-1 + i * 0.074, 2.396, 0.335],
-        [-1 + i * 0.074, 2.529, 0.335],
-        [-1 + i * 0.074, 2.548, 0.237],
+        [-1 + i * 0.074, 2.562, 0.237],
+        [-1 + i * 0.074, 2.586, 0.335],
+        [-1 + i * 0.074, 2.719, 0.335],
+        [-1 + i * 0.074, 2.738, 0.237],
       ],
       0.006,
       tar,
     )
-  for (const y of [2.431, 2.489]) bevel(S, -1, y, 0.34, 0.586, 0.008, 0.012, tar)
-  for (const x of [-1.688, -0.293]) bevel(S, x, 1.16, 0.145, 0.074, 2.32, 0.128, steel)
-  bevel(S, -0.99, 2.306, 0.154, 1.473, 0.094, 0.163, steel)
+  for (const y of [2.621, 2.679]) bevel(S, -1, y, 0.34, 0.586, 0.008, 0.012, tar)
+  for (const x of [-1.5, -.48]) bevel(S, x, 1.24, 0.145, 0.074, 2.48, 0.128, steel)
+  bevel(S, -0.99, 2.506, 0.154, 1.15, 0.094, 0.163, steel)
   for (const y of [0.23, 0.83, 1.28, 1.97])
     for (const x of [0.123, 1.139]) cyl(door, x, y, 0.102, 0.016, 0.018, copper, null, true)
   bevel(door, 1.115, 1.008, 0.111, 0.112, 0.29, 0.028, steel)

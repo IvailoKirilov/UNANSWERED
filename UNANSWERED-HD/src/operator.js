@@ -138,7 +138,7 @@ export function telephone(panel, { box, cyl, group, label, glow }) {
   cyl(cradle, anchor.x, anchor.y, 0.036, 0.022, 0.072, brass, null, true)
   // Two elastic sections meet at a weighted bend. Keep both plugs seated as
   // the receiver lifts and turns. Only the group transforms change each frame.
-  const bend = vec(0.045, -0.717, 0.101)
+  const bend = vec(0.045, -0.435, 0.101)
   const up = vec(0, 1, 0)
   const start = vec(0, 0, 0)
   function coil(turns) {
@@ -175,9 +175,11 @@ export function telephone(panel, { box, cyl, group, label, glow }) {
 }
 // Continuous curved surfaces with a rolled edge, compression around the
 // piping and wrinkles that taper away from the seam.
-export function operatorChair({ scene, group, solid, box, cyl }) {
+export function operatorChair({ scene, group, footprint, models, box, cyl }) {
   const chair = group(scene, -0.7, 0, -1.42)
-  solid(-0.7, -1.42, 0.72, 0.72)
+  models.chair = chair
+  chair.scale.set(.91,1,.91)
+  footprint('chair',-.7,-1.42)
   chair.userData.fixedChildren = true
   const swivel = group(chair, 0, 0, 0)
   swivel.userData.fixedChildren = true

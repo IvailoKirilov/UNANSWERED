@@ -46,6 +46,7 @@ export function partitions({
     const p = group(scene, sign * 4, 0, 0, (-sign * Math.PI) / 2)
     const paint = finish('steel', sign < 0 ? 0xb58558 : 0x598987, [1, 1], 0.53, 0.21, 0.56)
     const enamel = finish('wall', sign < 0 ? 0x98866e : 0x668782, [1, 1], 0.68)
+    p.scale.y = 1.065
     p.userData.fixedChildren = true
     function wall(l, r, b = 0, t = 3.2) {
       const x = (l + r) / 2,
@@ -119,6 +120,7 @@ export function partitions({
     doors.push({ id, leaf, sign, obstacle, open: false })
   }
   return {
+    doors,
     bounds: doors.map((d) => d.obstacle),
     toggle(id, player) {
       const d = doors.find((d) => d.id === id)

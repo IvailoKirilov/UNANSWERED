@@ -24,7 +24,19 @@ import {
 } from './game.js'
 
 import { dressStation } from './models.js'
-export function room(scene, s) {
+import { MODEL_SPECS } from './scale.js'
+import { fittings as details } from './details.js'
+export function room(parent, s) {
+  // The original wall courses are 3.20 m high. Keep the floor plan and
+  // shorten vertical courses to 2.624 m. Equipment has its own mounts.
+  const scene = new T.Group()
+  scene.scale.y = .82
+  parent.add(scene)
+  const models = {}
+  function footprint(id, x, z) {
+    const [w,d] = MODEL_SPECS[id].footprint
+    solid(x,z,w/100,d/100)
+  }
   const colliders = [],
     panels = {},
     displays = [],
@@ -225,7 +237,7 @@ export function room(scene, s) {
     if (p === S) {
       box(p, -2.81, 1.6, -0.06, 2.38, 3.2, 0.12, plaster)
       box(p, 1.82, 1.6, -0.06, 4.36, 3.2, 0.12, plaster)
-      box(p, -0.99, 2.73, -0.06, 1.26, 0.94, 0.12, plaster)
+      box(p, -0.99, 2.82, -0.06, 1.26, 0.76, 0.12, plaster)
     } else if (i) box(p, 0, 1.6, -0.06, w, 3.2, 0.12, plaster)
     else {
       box(p, 0, 0.54, -0.06, 8, 1.08, 0.12, plaster)
@@ -262,7 +274,7 @@ export function room(scene, s) {
   lamp(E, 1.88, 2.256, 1.025, 0xffbe88, 1.37, 2.87)
   const alarm = lamp(S, -0.95, 2.32, 0.44, 0xff3816, 2, 4)
   // Desk and cabinet
-  solid(0, -2.86, 6.05, 1.17)
+  footprint('desk', 0, -2.82)
   const desktop = finish('oak', 0xe0b68b, [2.4, 0.51], 0.36, 0.085, 0.5)
   soften(box(N, 0, 0.901, 0.625, 6.01, 0.021, 1.128, desktop), 0.008)
   lamp(N, -1.905, 1.52, 0.615, 0xff9834, 0.282, 1.1)
@@ -271,7 +283,7 @@ export function room(scene, s) {
     label,
     texture,
   })
-  const drawer = furnishings({ N, E, S, W, group, solid })
+  const drawer = furnishings({ N, E, S, W, group, solid, models })
   soften(box(drawer, 0, 0.066, 0.029, 0.251, 0.063, 0.01, trim), 0.004)
   label(drawer, 0, 0.066, 0.035, 0.224, 0.046, 'ВИКТОР', '#d2bc93', '#302417')
   for (const x of [-0.118, 0.118]) cyl(drawer, x, 0.066, 0.036, 0.004, 0.004, iron, null, true)
@@ -330,6 +342,7 @@ export function room(scene, s) {
   // Desk lamp, paperwork and clutter
   lamp(N, -1.97, 1.405, 0.695, 0xff993b, 0.82, 2.7)
   const sheet = group(N, -2.14, 0.9235, 0.877, 0.16)
+  sheet.scale.setScalar(.6)
   sheet.userData.id = 'paper'
   soften(box(sheet, 0, 0, 0, 0.42, 0.015, 0.52, tan), 0.005)
   // Rolled enamel rim, hollow interior and dark coffee surface.
@@ -354,26 +367,27 @@ export function room(scene, s) {
     ),
     enamel,
   )
-  N.add(mug)
-  mug.position.set(-1.23, 0.913, 0.98)
+  const cup = group(N,-1.23,.912,.98)
+  cup.scale.set(.5,.55,.5)
+  models.mug = cup
+  cup.add(mug)
+  mug.position.set(0,0,0)
   cyl(
-    N,
-    -1.23,
-    1.113,
-    0.98,
+    cup,
+    0, .2, 0,
     0.081,
     0.005,
     new T.MeshStandardMaterial({ color: 0x1a0804, roughness: 0.12 }),
   )
   wire(
-    N,
+    cup,
     [
       [-1.154, 1.091, 0.98],
       [-1.09, 1.087, 0.98],
       [-1.078, 1.034, 0.98],
       [-1.101, 0.996, 0.98],
       [-1.154, 0.974, 0.98],
-    ],
+    ].map(([x,y,z]) => [x+1.23,y-.913,z-.98]),
     0.012,
     enamel,
   )
@@ -394,8 +408,8 @@ export function room(scene, s) {
       '#251c16',
     )
   })
-  const radio = group(N, -0.44, 1.173, 1.02)
-  radio.scale.setScalar(0.78)
+  const radio = group(N, -0.44, 1.012, 1.02)
+  radio.scale.set(.30,.30,.30)
   panels.radio = radio
   radio.userData = { panel: 'radio', distance: 1.425 }
   const { knob: mark, needle } = receiver(radio)
@@ -406,18 +420,9 @@ export function room(scene, s) {
   button(radio, 0.092, -0.25, 0.253, 'CALL', 'file')
   button(radio, 0.422, -0.25, 0.243, 'SEND', 'send', red)
   label(radio, -0.175, -0.25, 0.001, 0.217, 0.063, 'TUNE ↑', '#29271f', '#fff0ad', 'tune')
-  wire(
-    N,
-    [
-      [0.052, 0.966, 0.974],
-      [0.085, 0.965, 0.981],
-      [0.078, 0.965, 1.031],
-      [0.042, 0.972, 1.053],
-    ],
-    0.008,
-  )
   // Combined wall terminal and private line. The handset is a physical target.
-  const console04 = panel(N, 'terminal', -3.1, 1.81, 0.41, 1.15, 0.84, green)
+  const console04 = panel(N, 'terminal', -2.62, 1.191, 0.51, 1.15, 0.84, green)
+  console04.scale.set(.45,.6,.51)
   label(console04, 0.107, 0.346, 0.004, 0.75, 0.062, '04    /    ТЕРМИНАЛ')
   soften(box(console04, 0.117, 0.035, 0.026, 0.81, 0.51, 0.06, gunmetal), 0.024)
   screen(console04, 0.117, 0.037, 0.06, 0.747, 0.394, () => display(s))
@@ -425,7 +430,8 @@ export function room(scene, s) {
   button(console04, 0.106, -0.292, 0.22, 'ЗАПИС', 'submit')
   button(console04, 0.38, -0.292, 0.22, 'ИЗТРИЙ', 'erase', red)
   const updatePhone = telephone(console04, { box, cyl, group, label, glow })
-  const overtime = group(N, -1.34, 0.919, 0.54)
+  const overtime = group(N, -1.65, 0.919, 0.56)
+  overtime.scale.setScalar(.64)
   for (let i = 0; i < 8; i++) {
     box(overtime, 0.025 * Math.sin(i), i * 0.011, 0, 0.34, 0.01, 0.41, tan).rotation.y =
       0.3 * Math.sin(i * 4)
@@ -565,18 +571,23 @@ export function room(scene, s) {
     '#fff0bd',
   )
   const clock = panel(W, 'clock', 1.64, 1.65, 0.27, 1.15, 1.38)
+  clock.scale.set(.44,.52,.45)
   const { hr, min } = timepiece(clock)
   button(clock, -0.36, -0.484, 0.251, 'HOUR', 'hour')
   button(clock, -0.056, -0.484, 0.282, 'MIN', 'minute')
   button(clock, 0.316, -0.484, 0.37, 'RELEASE', 'release', red)
   // Rear wall
   const door = group(S, -1.62, 0, 0.13)
+  door.scale.set(.715,1.089,.8)
+  door.position.x = -1.44
   door.userData.id = 'door'
+  // Infill the old industrial opening around the narrower S-4 leaf.
+  for (const x of [-1.53,-.45]) box(S,x,1.22,-.06,.18,2.44,.12,plaster)
   door.add(key)
   key.position.set(1.122, 0.927, 0.18)
   key.scale.setScalar(0.68)
-  for (const x of [-1.68, -0.3]) box(S, x, 1.14, 0.033, 0.125, 2.28, 0.19, dark)
-  box(S, -0.99, 2.3, 0.041, 1.54, 0.12, 0.19, dark)
+  for (const x of [-1.5, -.48]) box(S, x, 1.22, 0.033, 0.125, 2.44, 0.19, dark)
+  box(S, -0.99, 2.5, 0.041, 1.15, 0.12, 0.19, dark)
   // Reuse the north treeline's instanced foliage and wind shader on the landing.
   const yard = scene.getObjectByName('exterior')
   const landing = group(S, -1, 0, -1.62)
@@ -606,9 +617,9 @@ export function room(scene, s) {
   soften(box(door, 1.026, 1.02, 0.177, 0.246, 0.041, 0.051, trim), 0.018)
   cyl(door, 1.116, 1.02, 0.131, 0.042, 0.114, trim, null, true)
   const beacon = glow(0xff491b)
-  box(S, -1, 2.46, 0.21, 0.53, 0.127, 0.21, beacon)
+  box(S, -1, 2.65, 0.21, 0.53, 0.127, 0.21, beacon)
   const locker = group(S, 1.47, 0, 0.07)
-  solid(-1.47, 3.14, 1.22, 0.72)
+  footprint('locker',-1.47,3.14)
   soften(box(locker, 0, 1.12, 0, 1.18, 2.24, 0.09, iron), 0.012)
   for (const a of [-1, 1]) soften(box(locker, a * 0.56, 1.12, 0.29, 0.07, 2.24, 0.58, green), 0.011)
   for (const y of [0.1, 0.58, 1.14, 1.63, 2.2])
@@ -722,7 +733,9 @@ export function room(scene, s) {
     glow,
     texture,
   })
+  const updateDetails = details({ N,S,door,radio,terminal:console04,box,cyl,group,label,screen,wire,models,s })
   const annex = wings({
+    footprint, models, screen,
     scene,
     group,
     box,
@@ -869,9 +882,11 @@ export function room(scene, s) {
       m.matrixAutoUpdate = false
     }
   })
+  scene.updateMatrixWorld(true)
   const approach = (v, target, dt) => T.MathUtils.damp(v, target, 10, dt)
   function animate(dt, t, loading, won, onPhone) {
     annex(s, t, dt)
+    updateDetails(dt)
     runoff(t, s)
     updateWeather(t, s)
     updateSheet(s)
@@ -945,5 +960,7 @@ export function room(scene, s) {
         : (s.stage >= 8 ? 7 : 3.3) * (1 + 0.43 * Math.sin(t * 3))
     displays.forEach((f) => f(t))
   }
-  return { crt, landing, gates, door, drawer, lid, panels, colliders, animate, parts, tv }
+  Object.assign(models, { drawer, door, radio, terminal:console04, locker, paper:sheet, clock, map, patch:panels.patch, scope:panels.scope })
+  for (const {leaf,id} of gates.doors) models[id] = leaf
+  return { models, crt, landing, gates, door, drawer, lid, panels, colliders, animate, parts, tv }
 }

@@ -1,3 +1,4 @@
+import { debugStation } from './debug.js'
 import { monitor } from './monitor.js'
 import { director } from './cinema.js'
 import { entrances, identify, interact } from './interaction.js'
@@ -42,6 +43,7 @@ await loadStation(
 })
 const state = newGame(),
   world = room(scene, state)
+const debug = new URLSearchParams(location.search).get('debug') === '1' ? debugStation(scene,camera,world) : null
 const updateMonitor = monitor(renderer, scene, camera, world)
 const film = director(scene, camera, world, state)
 const recordings = import.meta.glob('./recordings/voice/*.mp3', {
@@ -456,6 +458,7 @@ function frame(now) {
   bounce.position.set(-0.33, 0.32, -0.05).applyQuaternion(camera.quaternion).add(camera.position)
   bounce.updateMatrixWorld()
   bounce.intensity = state.energy <= 40 ? 0.55 : 0.23
+  debug?.(frameTime)
   updateMonitor(state, elapsed)
   lens.render(state)
   if (startButton.disabled) {

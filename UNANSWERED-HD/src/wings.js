@@ -3,6 +3,7 @@ import * as T from 'three'
 import { finish, soften } from './hd.js'
 // Локалната ос +Z на уредите гледа към оператора.
 export function wings({
+  footprint, models, screen,
   scene,
   group,
   box,
@@ -67,17 +68,20 @@ export function wings({
   // Количка и телевизор
   const cart = group(scene, -7.65, 0, 0, Math.PI / 2)
   cart.userData.id = 'tv'
-  cart.add(tv)
-  tv.position.set(0, 0.914, 0)
-  tv.rotation.y = 0
-  tv.scale.setScalar(1.05)
+  models.cart = cart
+  models.tv = tv
+  cart.scale.set(.45,1.08,.55)
+  scene.add(tv)
+  tv.position.set(-7.65,.982,0)
+  tv.rotation.y = Math.PI / 2
+  tv.scale.set(.35,.41,.35)
   for (const y of [0.21, 0.6, 0.87]) soften(box(cart, 0, y, 0, 1.59, 0.08, 1.02, pine), 0.014)
   for (const x of [-0.72, 0.72])
     for (const z of [-0.44, 0.44]) {
       cyl(cart, x, 0.49, z, 0.031, 0.8, iron)
       cyl(cart, x, 0.103, z, 0.103, 0.08, dark, null, true)
     }
-  solid(-7.65, 0, 1.06, 1.65)
+  footprint('cart',-7.65,0)
   const shelves = []
   for (const z of [-3.04, 3.04]) {
     const g = group(scene, -6.64, 0, z, z < 0 ? 0 : Math.PI)
@@ -86,7 +90,18 @@ export function wings({
     const rack = group(g, 0, 0, 0)
     rack.userData.fixedChildren = true
     if (z > 0) shelves.push(rack)
-    solid(-6.64, z, 1.98, 0.94)
+    models[g.userData.id] = g
+    g.scale.set(.8,.96,.8)
+    footprint(g.userData.id,-6.64,z)
+    if (z > 0) {
+      soften(box(g,0,.49,.35,.32,.11,.025,iron),.007)
+      label(g,0,.49,.364,.26,.074,'СЕРВИЗ','#572a21')
+    } else {
+      const glass = new T.MeshStandardMaterial({transparent:true,opacity:.13,roughness:.22,color:0x9fe5da})
+      box(g,0,1.32,.37,1.86,2.28,.012,glass)
+      for (const x of [-.9,.9]) box(g,x,1.32,.39,.03,2.3,.03,iron)
+      box(g,.82,1.2,.41,.04,.32,.05,dark)
+    }
     box(g, 0, 1.29, -0.32, 1.95, 2.58, 0.075, green)
     for (const a of [-0.94, 0, 0.94]) box(g, a, 1.29, 0, 0.042, 2.58, 0.68, iron)
     for (let j = 0; j < 6; j++) {
@@ -134,7 +149,9 @@ export function wings({
   }
   const parts = group(scene, 6.65, 0, -3.04)
   parts.userData = { id: 'parts', fixedChildren: true }
-  solid(6.65, -3, 2.16, 1)
+  parts.scale.set(.8,.9,.8)
+  models.parts = parts
+  footprint('parts',6.65,-3)
   box(parts, 0, 1.22, 0, 2.13, 2.44, 0.66, green)
   for (const a of [-1, 1]) {
     for (let j = 0; j < 5; j++) {
@@ -201,7 +218,17 @@ export function wings({
   }
 
   // Принтер с контролна лента
-  const print = group(scene, 1.69, 0.914, -2.81)
+  const power = panels.scope
+  const supply = {energy:100}
+  screen(power,0,-.46,.025,.5,.1,() => 'РЕЗЕРВ '+supply.energy+' / 100')
+  const relay = cyl(power,.615,.32,.05,.044,.08,glow(0xffc549),null,true)
+  const bay = panels.patch
+  box(bay,.43,-.41,.03,.45,.03,.02,dark)
+  const slider = group(bay,.22,-.41,.05)
+  soften(box(slider,0,0,0,.063,.1,.047,iron))
+  const print = group(scene, 1.69, .908, -2.7)
+  models.printer = print
+  print.scale.set(.55,.65,.55)
   print.userData.id = 'printer'
   soften(box(print, 0, 0.211, 0, 0.96, 0.41, 0.69, green), 0.034)
   print.userData.fixedChildren = true
@@ -255,23 +282,36 @@ export function wings({
   const tray = group(print, 0, 0.122, 0.37)
   box(tray, 0, 0, -0.122, 0.85, 0.16, 0.29, green)
   box(tray, 0, 0, 0.05, 0.24, 0.055, 0.05, dark)
+  cyl(tray,.31,0,.03,.032,.03,metal,null,true)
+  box(tray,.31,0,.046,.006,.03,.004,dark)
+  box(print,0,.397,.347,.72,.022,.015,dark)
+  box(print,-.401,.365,.36,.025,.115,.025,metal)
+  box(print,-.401,.42,.377,.055,.034,.045,dark)
+  const curl = new T.Mesh(new T.CylinderGeometry(.076,.076,.68,24,1,true,0,Math.PI/2),
+    new T.MeshStandardMaterial({color:paper,side:T.DoubleSide}))
+  curl.rotation.z = Math.PI/2
+  strip.add(curl)
+  curl.position.set(0,-.076,.204)
   label(print, 0, 0.3, 0.352, 0.67, 0.092, 'ПРИНТЕР  /  04', '#572a21')
   cyl(print, 0.37, 0.31, 0.36, 0.027, 0.02, glow(0xaaff8d), null, true)
   const bed = group(scene, 3.3, 0, -1.34)
   bed.userData.id = 'bed'
-  solid(3.3, -1.34, 0.9, 1.87)
+  models.bed = bed
+  bed.scale.x = .79
+  footprint('bed',3.3,-1.34)
   soften(box(bed, 0, 0.5, 0, 0.84, 0.16, 1.82, 0x788377), 0.065)
   soften(box(bed, 0, 0.655, -0.59, 0.64, 0.164, 0.39, paper), 0.07)
   for (const x of [-0.415, 0.415]) {
     box(bed, x, 0.42, 0, 0.05, 0.053, 1.88, iron)
     for (const z of [-0.8, 0.8]) cyl(bed, x, 0.25, z, 0.033, 0.5, iron)
   }
-  box(bed, 0, 0.602, 0.29, 0.26, 0.055, 0.37, 0x743c2e)
-  box(bed, 0.04, 0.61, 0.09, 0.08, 0.008, 0.18, paper)
-  const dishes = group(scene, -1.27, 0.932, -2.99)
+  box(bed, 0, 0.602, 0.29, 0.21, 0.055, 0.25, 0x743c2e)
+  box(bed, 0.04, 0.61, 0.16, 0.066, 0.003, 0.118, paper)
+  const dishes = group(scene,-.82,.929,-3.02)
+  dishes.scale.setScalar(.68)
   cyl(dishes, 0, 0, 0, 0.193, 0.038, paper)
   cyl(dishes, 0, 0.024, 0, 0.157, 0.021, 0x904821)
-  const swivel = operatorChair({ scene, group, solid, box, cyl })
+  const swivel = operatorChair({ scene, group, footprint, models, box, cyl })
   // Swivel bracket and weather hood. The CRT viewpoint sits just beyond the lens.
   const mount = group(scene, 0.93, 2.69, -2.68)
   mount.userData = { id: 'camera', fixedChildren: true }
@@ -324,6 +364,7 @@ export function wings({
   cam.add(lens)
   cyl(cam, -0.072, 0.053, 0.231, 0.008, 0.01, glow(0xff3d19), null, true)
   const eye = group(cam, 0, 0, 0.322)
+  models.camera = mount
   eye.name = 'desk-camera'
   wire(
     mount,
@@ -339,6 +380,9 @@ export function wings({
   )
 
   return (s, t, dt) => {
+    supply.energy = s.energy
+    relay.visible = Math.sin(t*35) > -.85
+    slider.position.x = .22 + .042*s.phase
     s.shelfTime = Math.max(0, (s.shelfTime || 0) - dt)
     for (const rack of shelves)
       rack.position.z = T.MathUtils.damp(rack.position.z, s.shelfTime > 0 ? 0.25 : 0, 10, dt)

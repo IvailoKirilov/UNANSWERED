@@ -655,8 +655,9 @@ export function workshop({ group, label, texture }) {
     }
     label(kit, 0, 0.123, 0.221, 0.293, 0.074, 'FIELD KIT   /   04')
   }
-  function furnishings({ N, W, E, solid }) {
+  function furnishings({ N, W, E, solid, models }) {
     const base = group(N, 0, 0, 0)
+    models.desk = base
     slab(base, 0, 0.859, 0.625, 6.01, 0.066, 1.124, walnut, wood, 0.013)
     slab(base, 0, 0.838, 1.185, 6, 0.012, 0.014, brass)
     slab(base, 0, 0.533, 0.143, 5.48, 0.606, 0.092, jade)
@@ -727,7 +728,7 @@ export function workshop({ group, label, texture }) {
       ).rotation.y = random() * 0.099
     label(notes, 0, 0.133, 0, 0.239, 0.064, 'ГРАФИК', '#dfd1a5', '#543327').rotation.x = -pi / 2
     for (let j = 0; j < 7; j++) {
-      const book = group(base, 2.27 + j * 0.102, 0.912, 0.59 + random() * 0.048)
+      const book = group(N, 2.27 + j * 0.102, 0.912, 0.59 + random() * 0.048)
       const col = [0x672c20, jade, 0x523a29][j % 3],
         h = 0.39 + random() * 0.078
       slab(book, 0, h / 2, 0, 0.081, h - 0.012, 0.328, ivory, card)
@@ -735,11 +736,11 @@ export function workshop({ group, label, texture }) {
       slab(book, 0, h / 2, 0.165, 0.096, h, 0.036, col, resin, 0.016)
       for (const y of [0.036, 0.048, h - 0.041, h - 0.053])
         slab(book, 0, y, 0.182, 0.087, 0.004, 0.004, brass)
-      label(book, 0, 0.14, 0.186, 0.071, 0.039, String(1983 + j), '#ddc492', '#452717')
+      label(book, 0, 0.14, 0.186, 0.071, 0.039, String(1982 + j), '#ddc492', '#452717')
       disc(book, 0, 0.082, 0.182, 0.017, 0.007, brass)
       disc(book, 0, 0.082, 0.187, 0.012, 0.003, black, resin)
     }
-    const bin = group(base, 3.345, 0, 0.66)
+    const bin = group(N, 3.345, 0, 0.66)
     part(
       bin,
       new T.LatheGeometry(
@@ -822,7 +823,7 @@ export function workshop({ group, label, texture }) {
         for (const y of [-0.29, 0.29]) disc(panel, x, y, 0.012, 0.026, 0.018, black, resin)
       }
       if (panel === patch)
-        label(panel, 0.487, -0.465, 0.001, 0.202, 0.044, serial + '  /  89', '#484435', '#e6ce97')
+        label(panel, 0.487, -0.465, 0.001, 0.202, 0.044, serial + '  /  88', '#484435', '#e6ce97')
     }
     rail(scope, 0, 0.116, 0.041, 1.27, 0.46, 0.012, nickel)
     label(scope, 0, -0.453, 0.012, 0.25, 0.041, 'PM–2   /   91', '#484435', '#e6ce97')

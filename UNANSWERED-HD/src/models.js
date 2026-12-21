@@ -104,6 +104,7 @@ export function dressStation({
     )
     m.position.set(x, y, z)
     if (floor) m.rotation.x = -pi / 2
+    m.userData.effect = true
     m.raycast = () => {}
     p.add(m)
   }
@@ -128,6 +129,7 @@ export function dressStation({
     )
     m.scale.set(w, h, 1)
     m.position.set(x, y, z)
+    m.userData.effect = true
     m.raycast = () => {}
     p.add(m)
     return m
@@ -163,15 +165,15 @@ export function dressStation({
     const a = (i * pi) / 4
     coil.push(
       new T.Vector3(
-        0.375 - i * 0.0026,
-        0.948 + Math.cos(a) * 0.024,
-        1.053 + 0.114 * Math.sin((i * pi) / 128) + 0.027 * Math.sin(a),
+        -.195 - i * .00091,
+        .934 + Math.cos(a) * .014,
+        1.01 + .075 * Math.sin((i * pi) / 128) + .014 * Math.sin(a),
       ),
     )
   }
   N.add(
     new T.Mesh(
-      new T.TubeGeometry(new T.CatmullRomCurve3(coil), 152, 0.008, 5, false),
+      new T.TubeGeometry(new T.CatmullRomCurve3(coil), 152, 0.004, 5, false),
       material(black),
     ),
   )
@@ -179,6 +181,7 @@ export function dressStation({
   block(sheet, 0, 0.012, -0.232, 0.189, 0.018, 0.039, 0x444940)
   block(sheet, 0, 0.024, -0.233, 0.111, 0.012, 0.02, chrome)
   const pencil = group(N, -1.78, .926, .93, -.32)
+  pencil.scale.setScalar(.54)
   function pencilSection(z, length, front, rear, color, sides = 6) {
     const piece = block(pencil, 0, 0, z, 1, 1, 1, color)
     piece.geometry = new T.CylinderGeometry(front, rear, length, sides)
@@ -189,9 +192,9 @@ export function dressStation({
   pencilSection(-.166, .006, .002, .0003, black)
   pencilSection(.142, .022, .0115, .0115, chrome, 24)
   pencilSection(.161, .016, .01, .01, 0x933727, 24)
-  for (const y of [1.046, 1.068, 1.119]) {
+  for (const y of [.986, .997, 1.026]) {
     const stripe = block(N, -1.23, y, .98, 1, 1, 1, enamel)
-    const radius = .085 + (y - .932) * .004 / .191 + .0005
+    const radius = .045
     stripe.geometry = new T.CylinderGeometry(radius, radius, .009, 64, 1, true)
   }
   for (const g of [first, second, third]) {
@@ -204,9 +207,9 @@ export function dressStation({
     block(g, 0, 0.045, 0.071, 0.149, 0.007, 0.012, rust)
   }
   for (const [x, z, w, d] of [
-    [1.63, 0.664, 1.58, 0.92],
-    [-0.44, 0.84, 1.74, 0.7],
-    [-1.23, 0.98, 0.385, 0.331],
+    [1.69, 0.8, .68, .48],
+    [-0.44, 0.94, .68, .25],
+    [-1.23, 0.98, 0.17, 0.15],
     [-1.26, 0.425, 0.43, 0.43],
     [0.715, 0.805, 0.98, 0.57],
     [2.55, 0.721, 1.11, 0.81],
@@ -549,7 +552,7 @@ export function dressStation({
   cap(door, 1.122, 0.927, 0.132, 0.042, 0.054, brass)
   for (let i = 0; i < 9; i++)
     block(door, 0.178 + 0.113 * i, 0.116, 0.103, 0.025, 0.146, 0.008, black).rotation.z = -0.63
-  const exitLamp = flare(S, -1, 2.444, 0.394, 2.43, 1.285, 0xff3d19, 0.55)
+  const exitLamp = flare(S, -1, 2.634, 0.394, 2.43, 1.285, 0xff3d19, 0.55)
   frame(lid, 0.56, 1.114, 0.033, 1.034, 2.113, 0.016, 0x596f60)
   for (let i = 0; i < 5; i++)
     block(lid, 0.56, 1.901 + i * 0.051, 0.063, 0.542, 0.021, 0.047, 0x748576).rotation.x = 0.487

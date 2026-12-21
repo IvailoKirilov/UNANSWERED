@@ -109,7 +109,7 @@ export function background(N) {
    float rim=(1.-smoothstep(.0,.038,abs(r-.094*seed)))*seed;
    float line=(1.-smoothstep(.0,.043,abs(p.x)))*step(.0,p.y)*pow(n,8.);
    vec3 d=reflect(normalize(pos-cameraPosition),normalize(vec3(slope*.52+p*(rim*2.9+line*.9),1.)));
-   vec3 intercept=(mix(vec3(-4.,0.,-3.5),vec3(4.,3.2,3.5),step(vec3(0.),d))-pos)/(d+vec3(.00001));
+   vec3 intercept=(mix(vec3(-4.,0.,-3.5),vec3(4.,2.624,3.5),step(vec3(0.),d))-pos)/(d+vec3(.00001));
    vec3 ray=pos+min(intercept.x,min(intercept.y,intercept.z))*d-vec3(0.,1.63,-1.62);
    vec3 reflected=textureCube(reflection,ray,1.8).rgb;
    float fresnel=pow(1.-abs(d.z),3.);

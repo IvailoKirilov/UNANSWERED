@@ -1552,3 +1552,7 @@ body.past #date {
 }
 .routeChart .chosen {stroke:#14764c;stroke-width:6}
 .routeChart .chosen[data-road="Мост"] {stroke:#aa4225}
+
+.dimensions { position:fixed; inset:0; pointer-events:none; z-index:12; overflow:hidden }
+.dimensions span { position:absolute; background:#081312df; padding:3px; color:#98ffde; font:11px monospace; transform:translateX(-50%) }
+.dimensions span:first-child { left:50%; top:8%; color:#ffcb86 }
