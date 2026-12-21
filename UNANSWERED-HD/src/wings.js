@@ -82,25 +82,45 @@ export function wings({
       cyl(cart, x, 0.103, z, 0.103, 0.08, dark, null, true)
     }
   footprint('cart',-7.65,0)
-  const shelves = []
+  // Кутии за касетите под видеото. Самите записи се вземат от отделните шкафове.
+  for (let i=0; i<3; i++) {
+    const x = -.48 + i*.48
+    soften(box(cart,x,.69,.1,.43,.09,.65,dark),.012)
+    label(cart,x,.69,.428,.37,.075,'VHS  /  0'+(i+1),'#dfc99d','#31241b')
+  }
+  for (let i=0;i<4;i++) box(tv,-.31+.123*i,.041,.409,.092,.03,.024,i===0?0x973b23:iron)
+  let lowerShelf, shelfBounds, closedEdge
+  let glassDoor
   for (const z of [-3.04, 3.04]) {
     const g = group(scene, -6.64, 0, z, z < 0 ? 0 : Math.PI)
     g.userData.id = z < 0 ? 'records' : 'maintenance'
     g.userData.fixedChildren = true
     const rack = group(g, 0, 0, 0)
     rack.userData.fixedChildren = true
-    if (z > 0) shelves.push(rack)
     models[g.userData.id] = g
     g.scale.set(.8,.96,.8)
-    footprint(g.userData.id,-6.64,z)
+    const bounds = footprint(g.userData.id,-6.64,z)
     if (z > 0) {
+      lowerShelf = rack
+      shelfBounds = bounds
+      closedEdge = bounds[2]
       soften(box(g,0,.49,.35,.32,.11,.025,iron),.007)
       label(g,0,.49,.364,.26,.074,'СЕРВИЗ','#572a21')
     } else {
       const glass = new T.MeshStandardMaterial({transparent:true,opacity:.13,roughness:.22,color:0x9fe5da})
-      box(g,0,1.32,.37,1.86,2.28,.012,glass)
-      for (const x of [-.9,.9]) box(g,x,1.32,.39,.03,2.3,.03,iron)
-      box(g,.82,1.2,.41,.04,.32,.05,dark)
+      // Две стъкла на отделни релси. Подвижното остава в габарита на шкафа.
+      for (const side of [-1,1]) {
+        const pane = group(g,side*.463,1.32,side<0?.36:.4)
+        if (side>0) glassDoor = pane
+        pane.userData.fixedChildren = true
+        box(pane,0,0,0,.93,2.28,.012,glass)
+        for (const edge of [-1,1]) {
+          box(pane,edge*.46,0,0,.03,2.3,.03,iron)
+          box(pane,0,edge*1.14,0,.95,.033,.03,iron)
+        }
+        box(pane,side*.36,-.12,.025,.04,.32,.05,dark)
+      }
+      label(glassDoor,0,.16,.012,.55,.13,'06   /   ←','#753828')
     }
     box(g, 0, 1.29, -0.32, 1.95, 2.58, 0.075, green)
     for (const a of [-0.94, 0, 0.94]) box(g, a, 1.29, 0, 0.042, 2.58, 0.68, iron)
@@ -149,7 +169,7 @@ export function wings({
   }
   const parts = group(scene, 6.65, 0, -3.04)
   parts.userData = { id: 'parts', fixedChildren: true }
-  parts.scale.set(.8,.9,.8)
+  parts.scale.set(.8,.84,.8)
   models.parts = parts
   footprint('parts',6.65,-3)
   box(parts, 0, 1.22, 0, 2.13, 2.44, 0.66, green)
@@ -157,7 +177,7 @@ export function wings({
     for (let j = 0; j < 5; j++) {
       const x = a * 0.51,
         y = 0.31 + j * 0.442
-      soften(box(parts, x, y, 0.36, 0.991, 0.416, 0.062, iron), 0.014)
+      soften(box(parts, x, y, 0.36, 0.991, 0.416, 0.062, a<0?iron:0x603e32), 0.014)
       soften(box(parts, x, y - 0.08, 0.463, 0.28, 0.032, 0.04, dark), 0.012)
       for (const side of [-1, 1]) {
         cyl(parts, x + side * 0.12, y - 0.08, 0.42, 0.019, 0.069, iron, null, true)
@@ -177,7 +197,10 @@ export function wings({
       )
     }
   }
-  label(parts, 0, 2.57, 0.35, 1.77, 0.16, 'РЕЗЕРВНИ БЛОКОВЕ', '#873e20')
+  for (const side of [-1,1]) {
+    box(parts,side*.51,2.48,.31,.99,.24,.05,iron)
+    label(parts,side*.51,2.48,.338,.94,.17,side<0?'РЕЗЕРВНИ':'ВЪРНАТИ',side<0?'#304640':'#873e20')
+  }
   // Тръби и маслена вана
   for (let i = 0; i < 5; i++) {
     cyl(scene, 5.53 + i * 0.54, 1.56, 3.31, 0.068, 3.12, i % 2 ? dark : green)
@@ -380,12 +403,14 @@ export function wings({
   )
 
   return (s, t, dt) => {
+    glassDoor.position.x = T.MathUtils.damp(glassDoor.position.x, s.readingFiles ? -.4 : .463, 8, dt)
     supply.energy = s.energy
     relay.visible = Math.sin(t*35) > -.85
     slider.position.x = .22 + .042*s.phase
     s.shelfTime = Math.max(0, (s.shelfTime || 0) - dt)
-    for (const rack of shelves)
-      rack.position.z = T.MathUtils.damp(rack.position.z, s.shelfTime > 0 ? 0.25 : 0, 10, dt)
+    lowerShelf.position.z = T.MathUtils.damp(lowerShelf.position.z, s.shelfTime > 0 ? 0.25 : 0, 10, dt)
+    // Шкафът гледа към -Z. Преместваме само предния ръб на препятствието.
+    shelfBounds[2] = closedEdge - lowerShelf.position.z * lowerShelf.parent.scale.z
     const outage = s.energy <= 40
     gold.intensity = outage ? 2.9 : s.past === 2 ? 11 : 7
     cold.intensity = (outage ? 3.5 : 9) + Math.sin(t * 35) * (s.past === 3 ? 1.8 : 0.13)

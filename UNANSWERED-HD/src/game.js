@@ -492,6 +492,7 @@ export function newGame() {
     drawer: false,
     bureau: false,
     cabinet: false,
+    readingFiles: false,
     key: false,
     copies: false,
     passedWindow: false,

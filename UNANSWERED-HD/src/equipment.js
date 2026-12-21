@@ -363,6 +363,7 @@ export function equipment(game) {
   // При submit събираме временния избор и стойностите на полетата.
   const data = () => ({ ...progress, ...Object.fromEntries(new FormData(f)) })
   function resetPanel() {
+    s.readingFiles = false
     if (place === 'door') setSelector(s,'',0)
     if (place === 'printer') s.drawer = false
     clearTimeout(wait)
@@ -403,6 +404,7 @@ export function equipment(game) {
   }
   function open(p) {
     place = p
+    s.readingFiles = p === 'records'
     game.inspect(p)
     panel.classList.remove('wiped')
     progress = { notch: 0, roll: 0 }

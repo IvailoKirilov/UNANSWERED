@@ -116,7 +116,8 @@ export function partitions({
       for (const x of [-0.625, 0.625])
         for (const y of [0.08, 0.23]) cyl(leaf, x, y, f * 0.048, 0.01, 0.006, dark, null, true)
     }
-    const obstacle = [4 * sign - 0.1, 4 * sign + 0.1, 0, 0]
+    const centre = sign * leaf.position.x
+    const obstacle = [4 * sign - 0.1, 4 * sign + 0.1, centre - .715, centre + .715]
     doors.push({ id, leaf, sign, obstacle, open: false })
   }
   return {

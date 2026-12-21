@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createServer } from 'vite'
 import { identify } from './src/interaction.js'
+import { resolveBody } from './src/motion.js'
 import { newGame } from './src/game.js'
 import { MODEL_SPECS, measure } from './src/scale.js'
 
@@ -21,11 +22,19 @@ test('assembled station fits the centimetre specifications after batching', asyn
   const {room} = await vite.ssrLoadModule('/src/room.js')
   const scene = new T.Scene()
   await loadStation({shadowMap:{}},scene,()=>{})
-  const world = room(scene,newGame())
+  const state = newGame()
+  const world = room(scene,state)
   world.animate(0,0,false,false,false)
   const failures = []
   for (const [id,spec] of Object.entries(MODEL_SPECS)) {
-    const {size} = measure(world.models[id])
+    const {size,pivot} = measure(world.models[id])
+    if (process.env.MEASURE) console.log(id, size.map(Math.round), pivot.toArray().map(n=>Math.round(n*100)))
+    if (spec.footprint) {
+      const [w,d] = spec.footprint
+      assert.ok(world.colliders.some(([a,b,c,e]) =>
+        Math.abs((b-a)*100-w)<.01 && Math.abs((e-c)*100-d)<.01 &&
+        Math.abs((a+b)/2-pivot.x)<.12 && Math.abs((c+e)/2-pivot.z)<.12),id)
+    }
     if (size.some((n,i) => !(Math.abs(n/spec.size[i]-1) <= .1)))
       failures.push([id,size.map(Math.round),spec.size])
   }
@@ -35,7 +44,7 @@ test('assembled station fits the centimetre specifications after batching', asyn
   scene.updateMatrixWorld(true)
   for (const [id,expected] of Object.entries({
     phone1:'phone',phone2:'phone',phone3:'phone',paper:'paper',
-    terminal:'terminal',printer:'printer',radio:'radio',tv:'tv',
+    terminal:'terminal',keyboard:'terminal',printer:'printer',radio:'radio',tv:'tv',
     parts:'parts',records:'records',maintenance:'maintenance',patch:'module',scope:'module',
     map:'map',bed:'bed',door:'door',recordsDoor:'recordsDoor',serviceDoor:'serviceDoor',
   })) {
@@ -52,6 +61,26 @@ test('assembled station fits the centimetre specifications after batching', asyn
     })
     assert.equal(identify(hit?.object),expected,id)
   }
+
+  // Walk the same circular body up to each closed gate and through the open gap.
+  for (const {id,sign} of world.gates.doors) {
+    const p = {x:3*sign, z:.96*sign}
+    const advance = () => {
+      p.x += sign*.025
+      resolveBody(p,[...world.colliders,...world.gates.bounds])
+    }
+    for (let i=0;i<60;i++) advance()
+    assert.ok(Math.abs(p.x)<4)
+    assert.ok(world.gates.toggle(id,p))
+    world.gates.update(2,p)
+    for (let i=0;i<70;i++) advance()
+    assert.ok(Math.abs(p.x)>4.8)
+  }
+  state.shelfTime = .85
+  world.animate(.4,.4,false,false,false)
+  const reader = {x:-6.64,z:2.47}
+  resolveBody(reader,world.colliders)
+  assert.ok(reader.z<2.32)
 
   // The cutscene lens must release the player's configured field of view.
   const { director } = await vite.ssrLoadModule('/src/cinema.js')

@@ -19,11 +19,12 @@ export function fittings({ N, S, door, radio, terminal, box, cyl, group, label, 
       box(phone,(i%3-1)*.032,.101,.008+.021*Math.floor(i/3),.026,.012,.017,0xdbcda5)
     label(phone,0,.052,.104,.11,.031,['ЦЕНТРАЛА','ПОСТОВЕ','АВАРИЯ'][n],'#572a21')
     const cord = Array.from({length:121}, (_,i) => [
-      -.116+.008*Math.cos(i*.8), .15-i*.00105, -.062+i*.001+.008*Math.sin(i*.8)
+      -.122+.007*Math.cos(i*.58), .15-i*.00105, -.062+i*.001+.007*Math.sin(i*.58)
     ])
     wire(phone,cord,.003,black)
   }
   const keyboard = group(N,-2.62,.93,.62)
+  models.keyboard = keyboard
   keyboard.userData = { id:'terminal', fixedChildren:true }
   soften(box(keyboard,0,0,0,.42,.032,.17,0x50493c),.01)
   for (let i=0;i<44;i++)
@@ -34,6 +35,13 @@ export function fittings({ N, S, door, radio, terminal, box, cyl, group, label, 
   box(socket,-.31,0,0,.39,.14,.08,black)
   label(socket,-.31,0,.042,.36,.115,'☊ + ♩','#572a21')
   cyl(radio,.53,.03,.046,.054,.048,0xc03220,'send',true)
+  // Шнурът излиза от задния панел и ляга върху плота.
+  wire(N,[[-.36,1,.815],[-.26,.934,.73],[-.1,.922,.54],[.06,.922,.38],[.27,.922,.24],[.31,.91,.06]],.009,black)
+  const card = group(N,.14,.918,.87,-.14)
+  box(card,0,0,0,.32,.005,.23,0xdac29a)
+  for (const [i,text] of ['04   ЦЕНТРАЛА','06   ВХОД','ТЕСТ   /   RX + TX'].entries())
+    label(card,0,.003,-.069+i*.067,.29,.053,text,'#dfcca6','#3c2920').rotation.x=-Math.PI/2
+  card.userData.id = 'radio'
   const housing = group(door,.57,1.13,.09)
   housing.userData.fixedChildren = true
   soften(box(housing,0,0,0,.46,.54,.065,0x253936),.018)

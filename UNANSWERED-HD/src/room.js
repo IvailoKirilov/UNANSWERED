@@ -36,6 +36,7 @@ export function room(parent, s) {
   function footprint(id, x, z) {
     const [w,d] = MODEL_SPECS[id].footprint
     solid(x,z,w/100,d/100)
+    return colliders.at(-1)
   }
   const colliders = [],
     panels = {},
@@ -587,7 +588,7 @@ export function room(parent, s) {
   door.add(key)
   key.position.set(1.122, 0.927, 0.18)
   key.scale.setScalar(0.68)
-  for (const x of [-1.5, -.48]) box(S, x, 1.22, 0.033, 0.125, 2.44, 0.19, dark)
+  for (const x of [-1.5, -.48]) box(S, x, 1.22, 0.033, 0.12, 2.44, 0.19, dark)
   box(S, -0.99, 2.5, 0.041, 1.15, 0.12, 0.19, dark)
   // Reuse the north treeline's instanced foliage and wind shader on the landing.
   const yard = scene.getObjectByName('exterior')
