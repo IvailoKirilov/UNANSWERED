@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newGame, solve, site, litSite, play, eject } from './src/game.js'
+import { newGame, solve, site, litSite, play, eject, cueTime, tapeStamp, discover, reopen, setSelector, turns, instructions } from './src/game.js'
 
 test('06 records and S-4 service files are in different cabinets', () => {
   for (const step of ['folder', 'order', 'kit', 'plate', 'drawing', 'manual']) {
@@ -37,4 +37,59 @@ test('completed VHS remains in the deck until ejected, with no replay charge', (
   assert.equal(s.step, 'reconnect')
   assert.deepEqual(s.done, [2])
   assert.equal(s.energy, 80)
+})
+
+test('Tape 03 distinguishes the call, incident, stopped counter and morning report', () => {
+  const s = { ...newGame(), step: 'play3' }
+  play(s, 3)
+  assert.match(tapeStamp(s), /14.11.88  04:16/)
+  cueTime(s, 'emergency', 160)
+  assert.match(tapeStamp(s), /▶ VHS 03  10.11.88  23:47/)
+  cueTime(s, 'mute', 240)
+  assert.match(tapeStamp(s), /■ VHS 03  10.11.88  23:55/)
+  cueTime(s)
+  s.step = 'report'
+  assert.match(tapeStamp(s), /▶ VHS 03  11.11.88/)
+})
+
+test('Replay cannot replace the original evidence or spend the reserve', () => {
+  const s = { ...newGame(), step:'decision', done:[1,2,3], energy:40 }
+  for (const complete of [true,false]) {
+    const original = structuredClone(s.logs)
+    assert.ok(play(s,2))
+    s.logs.extra = 'temporary'
+    eject(s,complete)
+    assert.deepEqual(s.logs,original)
+    assert.deepEqual(s.done,[1,2,3])
+    assert.equal(s.step,'decision')
+    assert.equal(s.energy,40)
+  }
+})
+
+test('Early receipt survives panel close and is collected only once', () => {
+  const s = { ...newGame(), step:'callback', energy:60 }
+  discover(s,'key')
+  assert.equal(s.key,false)
+  s.unlatched = true
+  for (const item of ['roll','key','roll','key']) discover(s,item)
+  assert.equal(s.step,'callback')
+  s.step = 'roll'
+  assert.ok(Array.isArray(solve(s,site(s),{})))
+  assert.equal(s.bag.length,3)
+  assert.equal(s.energy,60)
+})
+
+test('Reopening is reversible only before spending. The selector uses the service sheet', () => {
+  const s = { ...newGame(), step:'remote', energy:40 }
+  reopen(s)
+  assert.equal(s.step,'decision')
+  s.step = 'remote'
+  s.energy = 0
+  reopen(s)
+  assert.equal(s.step,'remote')
+  assert.ok(instructions.includes(String(turns)))
+  setSelector(s,'Автомат',-turns)
+  assert.equal(s.ready,false)
+  setSelector(s,'Сервиз',-turns)
+  assert.equal(s.ready,true)
 })

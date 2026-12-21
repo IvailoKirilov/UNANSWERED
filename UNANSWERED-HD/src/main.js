@@ -9,7 +9,7 @@ import { optics } from './optics.js'
 import { captureRoom, loadStation } from './hd.js'
 import * as T from 'three'
 import { room } from './room.js'
-import { newGame, steps, names, cueTime, ringing, tapeStamp, shiftDate, intro, ending } from './game.js'
+import { clock, newGame, steps, names, cueTime, ringing, tapeStamp, shiftDate, intro, ending } from './game.js'
 import { linesBG } from './lines.js'
 import voices from './voices.js'
 import { positionSound, voiceMix, releaseVoice } from './audio.js'
@@ -403,10 +403,12 @@ let last = performance.now(),
   scan = 0
 function frame(now) {
   requestAnimationFrame(frame)
-  const frameTime = Math.min(0.25, (now - last) / 1000)
+  const realTime = (now - last) / 1000
+  const frameTime = Math.min(0.25, realTime)
   const dt = Math.min(0.09, frameTime)
   last = now
   if (!game.running && !startButton.disabled) return
+  if (game.running) debug?.(realTime)
   if ($('log').open) return
   if ($('device').open && now - scan < 90) return
   scan = now
@@ -481,7 +483,6 @@ function frame(now) {
   bounce.position.set(-0.33, 0.32, -0.05).applyQuaternion(camera.quaternion).add(camera.position)
   bounce.updateMatrixWorld()
   bounce.intensity = state.energy <= 40 ? 0.55 : 0.23
-  debug?.(frameTime)
   updateMonitor(state, elapsed)
   lens.render(state)
   if (startButton.disabled) {
