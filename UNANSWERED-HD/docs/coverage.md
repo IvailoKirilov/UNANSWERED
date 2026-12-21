@@ -218,31 +218,32 @@
 
 |Вид|Файл и ред|
 |---|---|
-|blur|input.js:81|
-|cancel|equipment.js:807, input.js:227|
-|change|equipment.js:568, input.js:311, input.js:312|
-|click|equipment.js:597, equipment.js:609, equipment.js:811, input.js:68, input.js:128, input.js:184, input.js:185, input.js:226, input.js:231, input.js:233, input.js:255, input.js:265, input.js:273, inspect.js:41, menu.js:46, menu.js:51, menu.js:74, menu.js:75, menu.js:76, menu.js:77, menu.js:78, menu.js:82, menu.js:83, menu.js:110|
+|blur|input.js:84|
+|cancel|equipment.js:845, input.js:230|
+|change|equipment.js:600, input.js:314, input.js:315|
+|click|equipment.js:630, equipment.js:642, equipment.js:849, input.js:71, input.js:131, input.js:187, input.js:188, input.js:229, input.js:234, input.js:236, input.js:258, input.js:268, input.js:276, inspect.js:68, menu.js:46, menu.js:51, menu.js:74, menu.js:75, menu.js:76, menu.js:77, menu.js:78, menu.js:82, menu.js:83, menu.js:110|
 |close|menu.js:58, menu.js:84|
-|contextmenu|input.js:310|
-|dragover|equipment.js:764|
-|dragstart|equipment.js:757|
-|drop|equipment.js:767|
-|ended|main.js:232|
+|contextmenu|input.js:313|
+|dragover|equipment.js:799|
+|dragstart|equipment.js:792|
+|drop|equipment.js:802|
+|ended|main.js:235|
 |focus|menu.js:102|
-|input|equipment.js:564, input.js:167, inspect.js:38, menu.js:45|
-|keydown|debug.js:43, equipment.js:789, input.js:95, input.js:171, input.js:281, main.js:509, menu.js:115|
-|keyup|equipment.js:801, input.js:301|
-|mousemove|input.js:302|
-|pointercancel|equipment.js:499|
-|pointerdown|equipment.js:479, input.js:97, input.js:307|
+|input|equipment.js:596, input.js:170, inspect.js:50, inspect.js:51, menu.js:45|
+|keydown|debug.js:43, equipment.js:827, input.js:98, input.js:174, input.js:284, main.js:524, menu.js:115|
+|keyup|equipment.js:839, input.js:304|
+|lostpointercapture|inspect.js:65|
+|mousemove|input.js:305|
+|pointercancel|equipment.js:519|
+|pointerdown|equipment.js:499, input.js:100, input.js:310, inspect.js:54|
 |pointerenter|menu.js:103|
-|pointerlockchange|input.js:70|
-|pointerlockerror|input.js:69|
-|pointermove|input.js:96|
+|pointerlockchange|input.js:73|
+|pointerlockerror|input.js:72|
+|pointermove|input.js:99, inspect.js:59|
 |pointerover|menu.js:106|
-|pointerup|equipment.js:498|
-|resize|input.js:99|
-|submit|equipment.js:775|
-|timeupdate|main.js:228|
-|visibilitychange|input.js:85|
-|wheel|equipment.js:587, input.js:98|
+|pointerup|equipment.js:518|
+|resize|input.js:102|
+|submit|equipment.js:810|
+|timeupdate|main.js:231|
+|visibilitychange|input.js:88|
+|wheel|equipment.js:620, input.js:101|

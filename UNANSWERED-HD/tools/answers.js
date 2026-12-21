@@ -1,3 +1,5 @@
+import { turns } from '../src/game.js'
+
 export const valid = {
   hello: {
     line: 'Радев',
@@ -87,7 +89,7 @@ export const valid = {
   manual: {
     page: 'S-4',
     mode: 'Сервиз',
-    notch: -4,
+    notch: -turns,
   },
   other: {
     from: '○',
@@ -150,7 +152,7 @@ export const valid = {
   },
   local: {
     mode: 'Сервиз',
-    notch: -4,
+    notch: -turns,
   },
   remote: {
     choice: 'remote',

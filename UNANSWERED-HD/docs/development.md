@@ -8,7 +8,7 @@ In an existing clone, run these from the repository root with a clean working tr
 
 ~~~sh
 git fetch origin
-git switch hd/v6.2-bg
+git switch hd/v6.2-polish
 git pull --ff-only
 cd UNANSWERED-HD
 npm ci
@@ -66,6 +66,6 @@ node tools/synth/make.mjs
 ## Verification and next work
 
 - The Node tests cover both signature choices crossed with both endings, state guards, collisions and geometry. See game.test.js, clues.test.js, motion.test.js and rendering.test.js.
-- Edge reached both endings in accelerated browser checks. The browser driver was a local development aid. npm test runs the Node suite only. See [test notes](playtest.md) for the actual scope.
+- Chrome completed all four routes via tools/smoke.cjs. Run node tools/selector.mjs for the S-4 demonstration. See [the prompt audit](verification.md) for phase results. npm test runs the Node suite only. See [test notes](playtest.md) for the actual scope.
 - For a manual regression, try a short radio press, early key pickup, stopping and replaying a tape, a wrong timeline, cancel then reopen the request, an incorrect local dial setting, optional evidence collection and restart.
 - First-time completion in 30–35 minutes remains unmeasured. Test with unfamiliar players before tuning hints. Review the synthetic voices and sound balance on headphones. Progress is session-only.
