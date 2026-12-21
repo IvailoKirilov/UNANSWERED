@@ -1556,3 +1556,15 @@ body.past #date {
 .dimensions { position:fixed; inset:0; pointer-events:none; z-index:12; overflow:hidden }
 .dimensions span { position:absolute; background:#081312df; padding:3px; color:#98ffde; font:11px monospace; transform:translateX(-50%) }
 .dimensions span:first-child { left:50%; top:8%; color:#ffcb86 }
+
+#soundCue {position:absolute; left:50%; transform:translateX(-50%); top:12%; font:14px var(--mono); color:#ffdfae}
+body.past.cinema #hud header {visibility:visible; top:7%}
+body.past.cinema #bag {visibility:hidden}
+body.past #snow {animation:tracking 4s steps(15) infinite}
+@keyframes tracking {0%,93%,100% {background-position:0 0} 96% {background-position:60px 160px; opacity:.2}}
+.vanish {display:inline-block; overflow:hidden; width:5ch; font-family:var(--mono); vertical-align:bottom; animation:erase 1.5s steps(5) .8s forwards}
+@keyframes erase {to {width:0}}
+#menu.complete {background:#020303}
+#menu.complete .landscape, #menu.complete .signal {display:none}
+#menu.complete h1, #menu.complete #restart {animation:credits 1.2s ease 2.8s both}
+@keyframes credits {from {opacity:0} to {opacity:1}}

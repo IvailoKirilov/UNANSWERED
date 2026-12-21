@@ -8,10 +8,10 @@ import { optics } from './optics.js'
 import { captureRoom, loadStation } from './hd.js'
 import * as T from 'three'
 import { room } from './room.js'
-import { newGame, steps, names, clock, ringing, dates, intro, ending } from './game.js'
+import { newGame, steps, names, cueTime, ringing, tapeStamp, shiftDate, intro, ending } from './game.js'
 import { linesBG } from './lines.js'
 import voices from './voices.js'
-import { positionSound } from './audio.js'
+import { positionSound, voiceMix, releaseVoice } from './audio.js'
 import { bind } from './input.js'
 import { machine, bell, distant, recording, tone, staticFX, contact, spool } from './audio.js'
 
@@ -112,7 +112,7 @@ const game = {
         'intro',
       )
     } else if (playing) {
-      track.volume = ($('voice').value * $('sound').value) / 10000
+      track.volume = $('voice').value / 100
       track.play().catch(() => {})
     }
   },
@@ -124,7 +124,7 @@ scene.add(bounce)
 const lens = optics(renderer, scene, camera)
 const pause = bind(game)
 function resize() {
-  camera.fov = Number($('fov').value)
+  camera.fov = camera.userData.baseFov = Number($('fov').value)
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   renderer.setPixelRatio(
@@ -165,9 +165,11 @@ function advance() {
     return
   }
   track.pause()
+  releaseVoice()
   $('advance').style.setProperty('--read', '0%')
   playing = false
   if (!queue.length) {
+    cueTime(state)
     film.stop()
     eventName = null
     finishPending = false
@@ -185,6 +187,7 @@ function advance() {
     [actor, text] = linesBG[id] || ['СЕВЕР   /   04', id]
   $('speech').hidden = false
   $('hud').classList.add('speaking')
+  cueTime(state,eventName,id)
   film.cue(eventName, id, cueIndex++)
   lineTime = 0
   autoTime = Math.max(3, text.length / 14 + 0.9)
@@ -195,11 +198,18 @@ function advance() {
   if (id === 109) [330, 392, 494].forEach((f, i) => tone(f, 0.18, i * 0.23))
   $('speaker').textContent = actor
   $('lineText').textContent = text
-  $('advance').textContent = 'E   /   Клик     Напред'
+  if (text === '10.11 • Повикване от Елена') {
+    const name = document.createElement('span')
+    name.textContent = 'Елена'
+    name.className = 'vanish'
+    $('lineText').replaceChildren('10.11 • Повикване от ',name)
+  }
+  $('advance').textContent = 'E / Клик   Напред      F   Пропусни сцената'
   const take = recordings['./recordings/voice/' + id + '.mp3']
   if ((take || voices[id]) && +$('voice').value && +$('sound').value) {
     track.src = take || 'data:audio/mpeg;base64,' + voices[id]
-    track.volume = ($('voice').value * $('sound').value) / 10000
+    track.volume = $('voice').value / 100
+    voiceMix(track,actor,state.past,player.x < -4)
     playing = true
     const current = track.src
     track.play().catch((error) => {
@@ -255,6 +265,17 @@ function transport(dt) {
   const fraction = state.past ? T.MathUtils.smoothstep(f, 0, 0.65) : 0
   camera.position.lerpVectors(tr.from, point, fraction)
   camera.quaternion.slerpQuaternions(tr.q, q, fraction)
+  if (state.past && f>.48) {
+    // Match the CRT cut at peak static, then descend into the operator's eyes.
+    const desk = state.past !== 2
+    const end = desk ? new T.Vector3(-1.53,1.59,-.84) : new T.Vector3(7.08,1.59,1.68)
+    const from = desk ? new T.Vector3(-.84,2.38,-2.36) : new T.Vector3(6,2.23,.94)
+    const blend = T.MathUtils.smoothstep(f,.48,1)
+    camera.position.lerpVectors(from,end,blend)
+    camera.lookAt(desk ? new T.Vector3(-1.45,.76,-2.68) : new T.Vector3(9.3,1.4,1.92))
+    const eyes = new T.Euler(desk ? -.19 : -.08,desk ? .35 : -Math.PI/2,0,'YXZ')
+    camera.quaternion.slerp(new T.Quaternion().setFromEuler(eyes),blend)
+  }
   $('snow').style.opacity = Math.sin(Math.PI * f) ** 4 * 0.9
   if (f >= 1) {
     if (state.past === 2 || beforeModule()) {
@@ -289,7 +310,8 @@ function complete() {
   $('restart').textContent = 'Нова смяна'
   $('menu').classList.add('complete')
   $('slug').textContent = 'Излязохте от станция № 4   /   18.11.1988'
-  $('menu').querySelector('h1').textContent = state.ending.toUpperCase()
+  $('menu').querySelector('h1').textContent = 'UNANSWERED'
+  $('slug').textContent += '   /   '+state.ending.toUpperCase()
   $('intro').textContent = ending(state)
   $('timecode').textContent = 'UNANSWERED'
   $('serviceStatus').textContent = 'Край на смяната'
@@ -347,6 +369,15 @@ function walk(dt) {
     player.addScaledVector(velocity, dt / steps)
     resolveLocker(player, world.lid.rotation.y)
     resolveBody(player, bounds)
+  }
+  // The repeated window is a single spatial loop, with no puzzle cost.
+  if (state.step === 'returned' && !state.passedWindow && player.x>5.85 && player.z<-.8) {
+    state.passedWindow = true
+    player.set(5.85,1.59,.96)
+    $('world').animate([{opacity:0},{opacity:1}],550)
+    staticFX()
+    say('Същият прозорец. Столът още се върти.')
+    return
   }
   const distance = old.distanceTo(player)
   stride += distance
@@ -431,21 +462,7 @@ function frame(now) {
         : names[id]
     : ''
   $('prompt').dataset.key = 'E'
-  const freeze = ['memory', 'cancel', 'mute'].includes(state.step)
-  const date =
-    state.past === 3
-      ? state.step === 'report'
-        ? 5
-        : ['loop', 'friend'].includes(state.step)
-          ? 3
-          : 4
-      : state.past
-  $('date').textContent =
-    (state.past ? (freeze ? '■ ' : '▶ ') + 'VHS 0' + state.past + '  ВИКТОР' : 'OP.04') +
-    '  /  ' +
-    dates[date] +
-    '  ' +
-    clock(state)
+  $('date').textContent = state.past ? tapeStamp(state)+'  ВИКТОР' : 'OP.04  /  '+shiftDate(state)+'  '+clock(state)
   $('goal').textContent = game.goal()
   $('stationName').textContent = player.x < -4 ? 'Архив' : player.x > 4 ? 'Сервизно' : 'Операторска'
   $('help').style.opacity = now - game.lastInput > 5500 ? '.16' : '1'
@@ -468,6 +485,11 @@ function frame(now) {
   }
 }
 window.addEventListener('keydown', (e) => {
+  if (e.code==='KeyF' && !e.repeat && game.running && game.busy && !transition) {
+    queue.length = 0
+    advance()
+    return
+  }
   if (
     e.code === 'KeyT' &&
     !e.repeat &&

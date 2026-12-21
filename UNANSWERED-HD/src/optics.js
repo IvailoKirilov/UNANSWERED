@@ -25,13 +25,14 @@ export function optics(renderer, scene, camera) {
     lens: { value: new T.Vector2() },
     world: { value: camera.matrixWorld },
     film: { value: 0 },
+    focus: { value: 0 },
   }
   const common = `
  varying vec2 uv0;
  uniform vec2 pixel,lens;
  uniform sampler2D source,depth,shadowing,glow,aura;
  uniform mat4 world;
- uniform float film;
+ uniform float film,focus;
  float distanceAt(vec2 uv){return 1.0/(40.-39.975*texture2D(depth,uv).r);}
  vec3 positionAt(vec2 uv){return vec3((uv*2.-1.)*lens,-1.)*distanceAt(uv);}
  float noiseValue(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -188,6 +189,12 @@ export function optics(renderer, scene, camera) {
    c=mix(c,soft/total,outside*.87);
    c=mix(c,film==4.?vec3(.12,.018,.009):vec3(.064,.12,.17),outside*.17);
  }
+ if(focus>0.){
+   float radius=3.*smoothstep(.18,1.35,abs(-p.z-focus));
+   vec2 d=pixel*radius;
+   c=(c*2.+texture2D(source,uv0+d).rgb+texture2D(source,uv0-d).rgb+
+       texture2D(source,uv0+vec2(d.x,-d.y)).rgb+texture2D(source,uv0+vec2(-d.x,d.y)).rgb)/6.;
+ }
  c=polish(p,c);
  c*=mix(1.,occ/weight,.96*(1.-smoothstep(4.,10.,-p.z)));
  c+=texture2D(glow,uv0).rgb*.085+texture2D(aura,uv0).rgb*.16;
@@ -204,7 +211,9 @@ export function optics(renderer, scene, camera) {
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(noiseValue(gl_FragCoord.xy)-.5)*.009;
  }`)
+  let focusEnabled = true
   function resize(quality) {
+    focusEnabled = quality >= .75
     const samples = hdr && quality === 1 ? Math.min(renderer.capabilities.maxSamples, 4) : 0
     if (frame.samples !== samples) {
       frame.dispose()
@@ -234,6 +243,8 @@ export function optics(renderer, scene, camera) {
     view.setFromProjectionMatrix(projection)
     exterior.visible = camera.position.z < -3.48 || view.intersectsBox(pane)
     params.film.value = s.past
+    params.focus.value = focusEnabled ? camera.userData.focus || 0 : 0
+    params.lens.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5])
     renderer.setRenderTarget(frame)
     renderer.render(scene, camera)
     ao(obscurance)

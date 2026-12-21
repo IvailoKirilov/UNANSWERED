@@ -11,7 +11,7 @@ import { instruments } from './instruments.js'
 import { finish, soften, background, lighting } from './hd.js'
 import * as T from 'three'
 import {
-  display,
+  display, tapeStamp,
   ringing,
   lampMode,
   litSite,
@@ -272,6 +272,7 @@ export function room(parent, s) {
   lamp(N, -0.66, 1.897, 1.985, 0xffce97, 1.54, 2.52)
   lamp(W, -2.16, 2.23, 1.142, 0x9ac4d3, 1.62, 2.83)
   lamp(E, 1.88, 2.256, 1.025, 0xffbe88, 1.37, 2.87)
+  const spill = lamp(S,-1,1.25,-.25,0xffddb5,0,4)
   const alarm = lamp(S, -0.95, 2.32, 0.44, 0xff3816, 2, 4)
   // Desk and cabinet
   footprint('desk', 0, -2.82)
@@ -451,7 +452,7 @@ export function room(parent, s) {
       : s.step === 'roll'
         ? '18.11.88|OP.04'
         : s.past
-          ? '▶ 0' + s.past + '|' + String(Math.floor(t) % 60).padStart(2, '0') + ' SP'
+          ? tapeStamp(s).replace('  ','|')
           : tape(s)
             ? '▶  PLAY|TAPE 0' + tape(s)
             : s.stage >= 8
@@ -952,6 +953,7 @@ export function room(parent, s) {
       (s.past === 2 || (!s.locked && !s.past) ? 12 : s.past === 3 ? 1 : s.stage >= 8 ? 1.1 : 1.68) +
       0.13 * Math.sin(t * 46)
     beacon.color.setHex(s.ending ? 0x67ffa1 : 0xff491b).multiplyScalar(3)
+    spill.intensity = s.ending ? 16*Math.abs(Math.sin(door.rotation.y)) : 0
     alarm.color.setHex(s.ending ? 0x51ff94 : 0xff3816)
     alarm.intensity = s.ending
       ? 2

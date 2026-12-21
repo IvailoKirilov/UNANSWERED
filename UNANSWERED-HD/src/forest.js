@@ -127,6 +127,13 @@ export function forest(N) {
   beacon.material.color.multiplyScalar(7)
   beacon.position.copy(joint(1, 4))
   yard.add(beacon)
+  // Six terraced service roads. The sixth has reflectors but no current.
+  const markers = []
+  for (let row=0; row<6; row++)
+    for (let j=0;j<20;j++)
+      markers.push([new T.Matrix4().makeTranslation(-4+j*.48,.18+row*.21,-6-row*.75),
+        row===5 ? 0x18202a : 0xffc475])
+  batch(new T.SphereGeometry(.041,6,4),new T.MeshBasicMaterial({fog:false}),markers)
   // A second bank of lit station windows gradually approaches during the outage.
   const copy = new T.Group()
   yard.add(copy)

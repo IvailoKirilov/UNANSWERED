@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { missing } from './game.js'
 import { localLighting } from './rendering.js'
 
 // The desk recording is seen through the same curved, reflective CRT as the
@@ -48,7 +49,7 @@ export function monitor(renderer, scene, camera, world) {
       (s.listened && s.step === 'cover')
     world.crt.getWorldPosition(at).sub(camera.position)
     active.value = on && at.lengthSq() < 12 && camera.getWorldDirection(forward).dot(at) > 0 ? 1 : 0
-    if (!active.value || t < due) return
+    if (!active.value || t < due || missing(s)) return
     time.value = t
     due = t + 1 / 12
     const previous = renderer.getRenderTarget()

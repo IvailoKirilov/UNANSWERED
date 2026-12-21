@@ -77,11 +77,12 @@ function init() {
   limit.ratio.value = 6
   limit.connect(ctx.destination)
   master = gain(0, limit)
-  for (const id of ['effects', 'weather', 'ui']) buses[id] = gain(0, master)
+  duck = gain(1,master)
+  for (const id of ['effects', 'weather', 'ui']) buses[id] = gain(0, duck)
   // VHS playback loses the top end and adds a narrow band of tape hiss.
   playback = filter('lowpass', 18000)
   buses.effects.disconnect()
-  buses.effects.connect(playback).connect(master)
+  buses.effects.connect(playback).connect(duck)
   // Early reflections and a short, dark tail for the cramped equipment room.
   const ir = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 0.54), ctx.sampleRate)
   for (let ch = 0; ch < 2; ch++) {
@@ -183,6 +184,7 @@ function hit(hz, duration, level, delay = 0, side = 0, end = hz, bus = 'effects'
   src.stop(t + duration + 0.01)
 }
 export function tone(f = 280, d = 0.11, delay = 0) {
+  soundCue('Тон • '+f+' Хц')
   if (!ctx) return
   const t = ctx.currentTime + delay,
     src = ctx.createOscillator(),
@@ -196,10 +198,12 @@ export function tone(f = 280, d = 0.11, delay = 0) {
   src.stop(t + d + 0.06)
 }
 export function staticFX() {
+  soundCue('Шум по линията')
   hit(-2900, 0.49, 0.21, 0, -0.2, 740)
   hit(-1700, 0.29, 0.12, 0.1, 0.25, 410)
 }
 export function contact(side, delay = 0, level = 0.075) {
+  soundCue('Стъпки')
   if (recorded('step', side, level * 8, delay)) return
   const f = random(93, 126)
   hit(f, 0.41, level * 1.65, delay, side, f * 0.52, 'effects', 0.009)
@@ -226,6 +230,7 @@ export function spool(reverse) {
   hit(-490, 0.14, 0.4, 1.58)
 }
 export function bell() {
+  soundCue('Телефонът звъни')
   if (recorded('bell', phonePan, phoneLevel)) return
   for (const d of [0, 0.38])
     for (let i = 0; i < 5; i++) {
@@ -238,6 +243,7 @@ export function bell() {
 }
 export function distant(late) {
   if (silent) return
+  soundCue('Далечен тътен')
   const f = late ? 73 : 146.83
   for (const ratio of [1, 1.009, 1.5, late ? 2.12 : 2.38]) {
     hit(
@@ -254,6 +260,8 @@ export function distant(late) {
   hit(-105, 3.7, 0.54, 0.08, 0.52, 59, 'weather', 0.42)
 }
 export function machine(id) {
+  const names = {door:'Врата',drawer:'Чекмедже',phone:'Слушалка',vhs1:'Видеокасета',paper:'Хартия',tune:'Настройка',minute:'Селектор',submit:'Прието',send:'Предаване'}
+  soundCue(names[id] || 'Щракване')
   if (recorded(id)) return
   const f = random(0.93, 1.07)
   if (['paper', 'directory', 'coat'].includes(id)) return menuSound('page')
@@ -280,4 +288,53 @@ export function machine(id) {
   hit(-1700 * f, 0.08, 0.19)
   hit(323 * f, 0.103, 0.071, 0, 0, 174)
   hit(-2060 * f, 0.065, 0.09, 0.041)
+}
+
+// One media source for the lifetime of the page, including tape replay.
+let voice, duck
+export function voiceMix(track,actor,past,archive) {
+  if (!ctx) return
+  if (!voice) {
+    const source = ctx.createMediaElementSource(track)
+    const band = filter('bandpass',1350,.72)
+    const drive = ctx.createWaveShaper()
+    drive.curve = Float32Array.from({length:257},(_,i)=>Math.tanh((i-128)/100))
+    const delay = ctx.createDelay(.05)
+    const flutter = ctx.createOscillator()
+    flutter.frequency.value = 3.2
+    const depth = gain(0,delay.delayTime)
+    flutter.connect(depth)
+    flutter.start()
+    delay.delayTime.value = .012
+    const clean = gain(1,delay)
+    const line = gain(0,delay)
+    source.connect(clean)
+    source.connect(band).connect(drive).connect(line)
+    delay.connect(master)
+    const wet = gain(0,room)
+    delay.connect(wet)
+    voice = {band,depth,clean,line,wet}
+  }
+  const remote = !['Виктор','Шофьорът'].includes(actor)
+  voice.band.frequency.value = ['Павел','Елена','Радио'].includes(actor) ? 1650 : 1150
+  voice.depth.gain.value = past ? .00027 : 0
+  voice.wet.gain.value = archive ? .16 : .035
+  voice.clean.gain.value = remote ? .18 : .92
+  voice.line.gain.value = remote ? .94 : .08
+  duck.gain.setTargetAtTime(.42,ctx.currentTime,.06)
+}
+export function releaseVoice() {
+  if (duck) duck.gain.setTargetAtTime(1,ctx.currentTime,.18)
+}
+let captionTimer
+export function soundCue(text) {
+  const cue = document.getElementById('soundCue')
+  cue.textContent = '[' + text + ']'
+  clearTimeout(captionTimer)
+  captionTimer = setTimeout(()=>cue.textContent='',1450)
+}
+export function latch() {
+  soundCue('Щрак… щрак')
+  hit(440,.13,.16,0,0,105)
+  hit(265,.21,.23,.54,0,82)
 }

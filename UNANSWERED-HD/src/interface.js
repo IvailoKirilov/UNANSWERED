@@ -1,4 +1,4 @@
-import { steps, site, names, dates, zone } from './game.js'
+import { steps, site, names, shiftDate, zone } from './game.js'
 const $ = (id) => document.getElementById(id)
 export function sheet(title, text, s, page) {
   const id = site(s),
@@ -9,7 +9,7 @@ export function sheet(title, text, s, page) {
   $('subject').textContent = overview ? steps[s.step][1] : title
   $('fileNumber').textContent = page
     ? 'СЕВЕР   /   04–' + page
-    : dates[s.past] + '   /   ' + s.energy + ' ед.'
+    : shiftDate(s) + '   /   ' + s.energy + ' ед.'
   $('entry').textContent = overview
     ? zone(id) + ' • ' + names[id] + '\nПри теб • ' + s.bag.join(', ')
     : text
@@ -18,7 +18,7 @@ export function sheet(title, text, s, page) {
 export function holdScreen(game) {
   document.body.classList.add('paused')
   $('menu').querySelector('h1').textContent = 'ПАУЗА'
-  $('slug').textContent = 'Север 04   /   ' + dates[game.state.past]
+  $('slug').textContent = 'Север 04   /   ' + shiftDate(game.state)
   $('intro').textContent = game.goal()
   $('serviceStatus').textContent = 'Изчакване'
   $('timecode').textContent = game.state.past ? 'VHS 0' + game.state.past : 'OP.04'

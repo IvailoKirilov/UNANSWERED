@@ -361,7 +361,7 @@ export const steps = {
     'Остани на линията',
     'Лампата продължава да свети.',
     'Намали звука до нула или изчакай.',
-    [240, '[23:58 • AUDIO II. Картината прескача.]', ...range(244, 257)],
+    [240, '[23:58 • ЗВУК II. Картината прескача.]', ...range(244, 257)],
   ],
   report: [
     'terminal',
@@ -845,4 +845,28 @@ export function ending(s) {
       ? ' Комисията прие оригиналната лента. Виктор ще даде показания след лечението си.'
       : '')
   )
+}
+
+// A single tape can span several days. All displays use the same timeline.
+export function shiftDate(s) {
+  if (s.past !== 3) return dates[s.past]
+  if (s.step === 'report') return dates[5]
+  return dates[['loop','friend'].includes(s.step) ? 3 : 4]
+}
+export const missing = s => s.frameTime ? s.frameTime.endsWith('23:55') : s.past === 3 && ['memory','cancel','mute'].includes(s.step)
+export const tapeStamp = s => (missing(s) ? '■ ' : '▶ ') + 'VHS 0' + s.past + '  ' + (s.frameTime || shiftDate(s) + '  ' + clock(s))
+
+// solve advances before the actors finish. Stamp each intervening shot with
+// the time of its evidence, then let the next playable step take over.
+export function cueTime(s,event,id) {
+  delete s.frameTime
+  if (s.past !== 3) return
+  if (event === 'friend')
+    s.frameTime = typeof id === 'string' && id.includes('23:41') ? '10.11.88  23:41' : '14.11.88  04:16'
+  if (event === 'emergency') s.frameTime = '10.11.88  23:47'
+  if (event === 'internal') s.frameTime = '10.11.88  '+(+id>=180 ? '23:50' : '23:49')
+  if (event === 'manual') s.frameTime = '10.11.88  '+(+id>=214 ? '23:52' : '23:50')
+  if (event === 'other' && !String(id).includes('Броячът')) s.frameTime = '10.11.88  23:54'
+  if (event === 'mute' && id===240) s.frameTime = '10.11.88  23:55'
+  if (event === 'mute' && typeof id === 'string') s.frameTime = '10.11.88  23:58'
 }

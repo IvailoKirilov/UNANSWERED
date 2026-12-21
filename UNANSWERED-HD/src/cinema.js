@@ -1,9 +1,12 @@
 import * as T from 'three'
-import { machine, bell } from './audio.js'
+import { machine, bell, latch } from './audio.js'
 
 // Positions and sight lines in station coordinates, in metres. Cuts follow the
 // dialogue cue so changing a recording's duration doesn't desynchronise the edit.
 const shots = {
+  archive: [[-4.65,1.62,-.8],[-5.48,1.4,-.54],[-7.4,1.13,.12]],
+  service: [[5.86,1.64,.96],[6.63,1.48,.67],[8.65,1.22,-.28]],
+  overhead: [[-.75,2.38,-2.39],[-.81,2.32,-2.51],[-.86,.8,-2.75]],
   hill: [
     [-2.8, 1.56, -4.06],
     [0.65, 1.56, -4.72],
@@ -25,19 +28,19 @@ const shots = {
     [0.54, 1.12, 3.21],
   ],
   phone: [
-    [-2.67, 1.49, -1.69],
-    [-3.13, 1.74, -2.07],
-    [-3.25, 1.73, -3.04],
+    [-2.15, 1.35, -1.65],
+    [-2.65, 1.19, -1.96],
+    [-2.62,.92,-2.62],
   ],
   receiver: [
-    [-3.66, 1.48, -2.15],
-    [-3.51, 1.87, -2.4],
-    [-3.47, 1.69, -2.96],
+    [-3.39,1.26,-1.96],
+    [-3.18,1.13,-2.16],
+    [-2.84,.85,-2.52],
   ],
   radio: [
     [0.35, 1.52, -1.36],
     [-0.36, 1.4, -1.56],
-    [-0.32, 1.22, -2.44],
+    [-.42,.85,-2.51],
   ],
   window: [
     [-1.42, 1.64, -1.35],
@@ -47,12 +50,12 @@ const shots = {
   print: [
     [0.84, 1.65, -1.64],
     [1.62, 1.78, -1.96],
-    [1.7, 1.25, -2.74],
+    [1.69,.95,-2.68],
   ],
   monitor: [
     [-5.22, 1.34, -0.77],
     [-6.23, 1.65, -0.19],
-    [-7.31, 1.63, 0.15],
+    [-7.51,1.05,0],
   ],
   records: [
     [-5.62, 1.42, -1.3],
@@ -70,8 +73,8 @@ const shots = {
     [3.32, 0.56, -1.16],
   ],
   watch: [
-    [-1.51, 2.83, -1.29],
-    [-1.85, 2.82, -1.57],
+    [-1.51, 2.29, -1.29],
+    [-1.85, 2.19, -1.57],
     [-1.73, 0.91, -2.72],
   ],
   room: [
@@ -119,11 +122,11 @@ const montage = {
   reply: ['radio', 'window'],
   folder: ['print'],
   handle: ['entrance', 'lock', 'phone', 'window'],
-  play1: ['phone'],
+  play1: ['archive'],
   overtime: ['phone', 'watch', 'receiver'],
   plate: ['file'],
   drawing: ['file'],
-  play2: ['link', 'radio', 'room'],
+  play2: ['service','link', 'radio', 'room'],
   august: ['link', 'radio'],
   reconnect: ['print', 'radio'],
   pending: ['watch', 'radio'],
@@ -136,14 +139,14 @@ const montage = {
   emergency: ['radio', 'window'],
   internal: ['phone', 'radio'],
   manual: ['file', 'lock', 'radio'],
-  other: ['link', 'radio'],
+  other: ['link', 'radio','overhead'],
   memory: ['watch', 'phone'],
   cancel: ['watch', 'radio'],
   mute: ['radio', 'room', 'phone'],
   report: ['watch'],
   timeline: ['print', 'watch'],
   buffer: ['link'],
-  audio: ['watch', 'receiver'],
+  audio: ['overhead', 'receiver'],
   gain: ['monitor', 'radio', 'window', 'room'],
   finalLink: ['link', 'radio'],
   locate: ['phone', 'entrance'],
@@ -210,13 +213,42 @@ function windshield(scene) {
 
 export function director(scene, camera, world, state) {
   const wind = windshield(scene)
-  const point = new T.Vector3(),
-    end = new T.Vector3()
+  const beam = new T.SpotLight(0xffdf9f,0,12,.54,.75)
+  scene.add(beam,beam.target)
+  let path, target, previous, eventName
+  const side = new T.Vector3()
+  function lens(fov,focus) {
+    camera.fov = fov
+    camera.userData.focus = focus
+    camera.updateProjectionMatrix()
+  }
+  const point = new T.Vector3()
   let shot,
     time = 0,
     closing = false
   function select(name) {
-    if (name === shot) return
+    if (name === shot && (!name || time < 1.4)) return
+    if (name && shot && time < .75 && eventName !== 'intro' && name !== 'return') return
+    previous = shot
+    if (name && name === previous) name = name === 'room' ? 'watch' : 'room'
+    if (name) {
+      const [a,b,c] = shots[name].map(v=>new T.Vector3(...v))
+      // Arc sideways around the sightline. Never swing off the exit threshold.
+      side.subVectors(c,a).cross(camera.up).normalize()
+      const bend = name === 'cross' ? 0 : Math.min(.25,a.distanceTo(b)*.18)
+      path = new T.CatmullRomCurve3([a,a.clone().lerp(b,.31).addScaledVector(side,bend),
+        a.clone().lerp(b,.7).addScaledVector(side,bend*.72),b])
+      target = c
+      const canvas = document.getElementById('world')
+      // Closely matched views cut directly. A change of room dips to black.
+      if (['service','archive','overhead'].includes(name))
+        canvas.animate([{opacity:.06},{opacity:1}],400)
+      else if (previous && ['window','radio'].includes(name))
+        canvas.animate([{filter:'blur(6px)',transform:'scale(1.09) translateX(3%)'},{filter:'blur(0)',transform:'none'}],170)
+    } else {
+      beam.intensity = 0
+      lens(camera.userData.baseFov || 64,0)
+    }
     time = 0
     shot = name
     closing = false
@@ -224,6 +256,7 @@ export function director(scene, camera, world, state) {
     if (!shot) wind(false)
   }
   function cue(event, id, index) {
+    eventName = event
     if (event === 'intro')
       return select({ 8: 'hill', 9: 'arrival', 10: 'window', 12: 'entrance' }[id] || 'lock')
     if (event === 'leave') return select('cross')
@@ -237,15 +270,30 @@ export function director(scene, camera, world, state) {
     if (!shot) return
     time += dt
     if (shot === 'cross' && time >= 2.55) select('return')
-    const [a, b, c] = shots[shot]
+
     const drive = shot === 'hill',
       exit = shot === 'cross'
     const t = exit
       ? T.MathUtils.smoothstep(time, 0.38, 2.53)
       : 1 - Math.exp(-time * (drive ? 0.23 : 0.29))
-    camera.position.fromArray(a).lerp(end.fromArray(b), t)
-    if (drive || exit) camera.position.y += Math.sin(time * 8) * 0.009
-    camera.lookAt(point.fromArray(c))
+    const u = T.MathUtils.smoothstep(t,0,1)
+    path.getPointAt(u,camera.position)
+    const motion = +document.getElementById('motion').value/100
+    camera.position.x += motion*.006*Math.sin(time*2.7)
+    camera.position.y += motion*.004*Math.sin(time*4.3)
+    const wide = ['room','hill','service','archive','cross','return'].includes(shot)
+    point.copy(target).addScaledVector(side,(u-.5)*.11)
+    point.y += .035*(1-u)
+    if (shot==='lock' && state.ending) point.x += Math.sin(world.door.rotation.y)*.19
+    const distance = camera.position.distanceTo(point)
+    lens((wide ? 69 : 54) - (wide ? 5 : 8)*u, distance+.65*(1-T.MathUtils.smoothstep(time,0,1.2)))
+    beam.intensity = drive || shot==='arrival' ? 85 : 0
+    beam.position.copy(camera.position)
+    beam.target.position.copy(target)
+    beam.target.position.x += 2.4*Math.sin(time*.72)
+    beam.target.position.y = .55
+    if (drive || exit) camera.position.y += motion*Math.sin(time * 8) * 0.009
+    camera.lookAt(point)
     wind(drive, camera, time)
     if (shot === 'entrance' && state.step === 'hello') {
       world.landing.visible = true
@@ -256,8 +304,8 @@ export function director(scene, camera, world, state) {
       world.door.rotation.y = 1.36 * (1 - T.MathUtils.smoothstep(time, 0, 1.13))
       if (!closing && time >= 1.13) {
         closing = true
-        machine('door')
         bell()
+        latch()
       }
     }
     if (shot === 'cross' || shot === 'return') world.landing.visible = true
