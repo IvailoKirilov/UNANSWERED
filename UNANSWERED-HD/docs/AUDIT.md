@@ -1,5 +1,34 @@
 # UNANSWERED HD · Phase 0 audit
 
+## Recheck at 32a3bcb · 21 December 2026
+
+The original review below describes 4ddea44. Use [current route, voice and event ledger](coverage.md) with the supplied [assignment](source/ASSIGNMENT.md) and [story](source/STORY.md). Each line of the extracts represents one Word paragraph, including table cells. Formatting and illustrations are omitted. The story appendix permits the three linked spaces. The literal one-room requirement remains a grading risk.
+
+Two solve runs reached both exits with the expected costs. Of 144 caption IDs, 143 occur on these paths including the intro. ID 150 is optional at the bed during friend (interaction.js). All have a nonempty voice entry. 143 match source wording after removing punctuation and case. ID 9 dramatizes S10. No new date or name discrepancy found in this comparison. The earlier stale journal date, replay overwrite and CRT discrepancy have fixes in game.js (shiftDate, play/eject, missing), interface.js and monitor.js. The historical ledger uses Word paragraph numbers for speech and different runtime IDs. The new ledger uses runtime IDs.
+
+### Measurements before this pass
+
+World X × Y × Z in cm rounded after room construction, batching and one animate call in the scale.test.js harness. Values include attached hardware. The TV faces sideways. The floor centre is a measuring reference, not the hinge. Targets in src/scale.js.
+
+|Assemblies|Actual cm|
+|---|---|
+|Desk, chair, cot|601×73×122, 71×103×66, 71×60×188|
+|S-4, each slider|93×200×25, 18×199×143|
+|Locker, protocols, service shelf, parts|119×184×87, 157×209×63, 157×209×58, 170×196×65|
+|Cart, TV, printer, receiver with microphone, terminal|56×81×74, 42×42×47, 53×35×43, 51×20×24, 55×45×44|
+|Each phone, mug, journal, drawer|25×15×21, 13×10×9, 30×2×35, 118×18×84|
+|Camera, clock, map, patch, scope|65×58×34, 18×62×54, 33×114×193, 52×109×156, 35×109×156|
+
+Shell from room.js:33,224–248 and partitions.js:45–76. Ceiling 262.4 cm, outside sill 88.6 cm, inside glass starts at 107 cm. Open leaf edge at 51.5 cm and jamb at 163.8 cm leave 112.3 cm. Service passage 140 cm between colliders. The S-4 frame leaves 89.5 cm. Large furniture fits the ±10% envelope but that alone cannot verify the smaller controls or alignment of furniture with its collision rectangle.
+
+### Priorities for this pass
+
+1. Check actual movement through the gates, accessory geometry, handling of the archive glass, label legibility and the room renders. Earlier comparison images are absent from this checkout.
+2. The director now has four-point paths, focus and FOV. The rig clones the window material, very short shots can be suppressed, and queued caption timers compete. Check skipped intro, tape returns, relay, ambient cues and player control. Inspect the 04:16 and 23:55 transitions.
+3. Check selector fixtures, wrong answers, interim panel state and subtitled audio when muted. Exercise the full browser routes and grade presentation after fixes. Preserve the January rehearsal schedule below. Completion time and laptop performance need real players and hardware.
+
+## Historical baseline at 4ddea44
+
 21 December 2026 · hd/v6.2-polish from hd/v6.2-bg at 4ddea44 · Spoilers through both endings
 
 **Keep the puzzle chain. Fix the conflicting evidence first.** On tape 03 the journal can say 14 November while the HUD says 10 or 11 November. At the critical missing segment the HUD switches to a square while the CRT still generates a running play indicator. Both undermine the player's reason for comparing two clocks. The biggest scale problems are the television, handset and radio. A separate replay probe confirmed that stopping tape 01 can overwrite earlier task choices in the journal. The calculated opening of each fully retracted slider clears the 90 cm goal.
