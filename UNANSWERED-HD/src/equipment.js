@@ -5,9 +5,8 @@ import {
   steps,
   formStatus,
   instructions,
-  turns,
   solve,
-  have,
+  discover, reopen, setSelector,
   play,
   eject,
   record06,
@@ -119,7 +118,7 @@ function content(s, id) {
     case 'callback':
     case 'emergency':
       return (
-        'Централа • 04     Сектори • 01 – 06' +
+        'Централа • 04     Сектори • 01 – 06     Задръж 0,6 с' +
         slider('channel', 'Канал', s.channel, 6) +
         '<output id="dial"></output>' +
         btn('talk', id === 'emergency' ? 'Задръж за приемане' : 'Задръж за предаване', 'id="talk"')
@@ -247,7 +246,7 @@ function content(s, id) {
         pick('page', 'Лист 06', ['S-2', 'S-4']) +
         '<div id="sheet06"></div>' +
         pick('mode', 'Режим', ['Автомат', 'Сервиз']) +
-        pick('notch', 'Наляво − / Надясно +', [-6, -5, -4, -3, 3, 4, 5, 6]) +
+        pick('notch', 'Наляво − / Надясно +', Array.from({ length: 17 }, (_, i) => i - 8).filter(Boolean)) +
         submit('Прочети по радиото')
       )
     case 'cancel':
@@ -363,12 +362,16 @@ export function equipment(game) {
     slots
   // При submit събираме временния избор и стойностите на полетата.
   const data = () => ({ ...progress, ...Object.fromEntries(new FormData(f)) })
-  function close() {
+  function resetPanel() {
+    if (place === 'door') setSelector(s,'',0)
     if (place === 'printer') s.drawer = false
     clearTimeout(wait)
     clearTimeout(tx)
     held = false
     panel.classList.remove('pressed')
+  }
+  function close() {
+    resetPanel()
     panel.close()
     game.resume()
   }
@@ -383,6 +386,7 @@ export function equipment(game) {
         update()
       }
       staticFX()
+      tone(135+result.length*2,.13)
       return
     }
     machine(
@@ -399,6 +403,7 @@ export function equipment(game) {
   }
   function open(p) {
     place = p
+    game.inspect(p)
     panel.classList.remove('wiped')
     progress = { notch: 0, roll: 0 }
     selected = null
@@ -454,7 +459,7 @@ export function equipment(game) {
           .map((n) => btn('load' + n, '▣ 0' + n + ' • ' + tapes[n]))
           .join('')
       if (s.inserted)
-        body += '\nЗаредена 0' + s.inserted + btn('play', '⏻ ТВ  /  ▶ PLAY') + btn('eject', '⏏')
+        body += '\nЗаредена 0' + s.inserted + btn('play', '⏻ ТВ  /  ▶ ПУСНИ') + btn('eject', '⏏')
     }
     if (s.past && p === 'tv') body = btn('stop', '■ Спри реконструкцията')
     f.classList.remove('loaded')
@@ -477,11 +482,17 @@ export function equipment(game) {
       b.classList.add('sending')
       machine('send')
       tx = setTimeout(() => {
+        tx = null
         if (panel.open) commit({ held: true })
       }, 600)
     })
     function release() {
+      if (tx && panel.open) {
+        out.textContent = 'Твърде кратко. Задръж бутона за 0,6 секунди.'
+        staticFX()
+      }
       clearTimeout(tx)
+      tx = null
       b.classList.remove('sending')
     }
     b.addEventListener('pointerup', release)
@@ -494,6 +505,7 @@ export function equipment(game) {
   }
   function assign(i) {
     if (selected === null) {
+      staticFX()
       out.textContent = 'Избери картонче от горния ред.'
       return
     }
@@ -536,13 +548,14 @@ export function equipment(game) {
         '   ' +
         '▮ '.repeat(count) +
         '· '.repeat(4 - count) +
-        (count === 4 ? '   ● ● ●' : '')
+        (count === 4 ? '   ● ● ● Готово' : count ? '   ● ● ○ Настройка' : '   ○ ○ ○')
     }
     if ($('lamp')) {
+      setSelector(s,d.mode,d.notch)
       $('dial').textContent = d.notch
       $('dial').style.setProperty('--angle', d.notch * 19 + 'deg')
       $('lamp').textContent =
-        d.notch === -turns && d.mode === 'Сервиз' ? '🟢 Готово' : '🔴 Заключено'
+        s.ready ? '🟢 Готово' : '🔴 Заключено'
     }
     if ($('sheet06'))
       $('sheet06').textContent =
@@ -620,6 +633,7 @@ export function equipment(game) {
     }
     if (k.startsWith('take')) {
       if (!b.previousElementSibling.classList.contains('flipped')) {
+        staticFX()
         out.textContent = 'Обърни блока.'
         return
       }
@@ -687,16 +701,17 @@ export function equipment(game) {
         machine('drawer')
         f.innerHTML =
           (s.key ? 'Ключът е прибран.' : btn('get', 'Вземи ключ S-4')) +
-          btn('roll', 'Премести ролката →')
+          (s.rollFound
+            ? record06 + (s.step === 'roll' ? submit('Прегледай разписката') : '')
+            : btn('roll', 'Премести ролката →'))
         break
       case 'get':
-        s.key = true
-        have(s, 'Сервизен ключ')
+        discover(s,'key')
         b.textContent = '✓ Ключ S-4'
         break
       case 'roll':
         out.textContent = record06
-        progress.moved = true
+        discover(s,'roll')
         if (place === site(s) && s.step === 'roll')
           f.insertAdjacentHTML('beforeend', submit('Прегледай разписката'))
         b.disabled = true
@@ -705,6 +720,7 @@ export function equipment(game) {
         f.innerHTML = 'Върнати части • плик с марка' + submit('Вземи личната касета')
         break
       case 'good':
+        staticFX()
         out.textContent = 'Само приемници.'
         break
       case 'key':
@@ -715,7 +731,7 @@ export function equipment(game) {
         f.innerHTML = 'I     ○ ───┆─── ║     II' + submit('Отвори капака')
         break
       case 'return':
-        s.step = 'decision'
+        reopen(s)
         open('terminal')
         break
       case 'back':
@@ -730,8 +746,7 @@ export function equipment(game) {
         close()
         break
       case 'copy':
-        s.copies = true
-        have(s, 'Оригинали за комисията')
+        discover(s,'copy')
         close()
         break
       case 'green':
@@ -764,7 +779,7 @@ export function equipment(game) {
     d.cards = slots.join('')
     if (d.proof === 'Изключване') d.proof = 'off'
     if (s.step === 'finalLink' && connected(d)) {
-      out.innerHTML = 'Ⅰ ○    Ⅱ ○   ' + btn('green', 'III 🟢')
+      out.innerHTML = 'Ⅰ ○    Ⅱ ○   ' + btn('green', 'III ● Сигнал')
       f.querySelector('[data-do=green]')?.remove()
       f.append(out.querySelector('button'))
       return
@@ -797,9 +812,7 @@ export function equipment(game) {
   return {
     open,
     abort() {
-      clearTimeout(tx)
-      clearTimeout(wait)
-      held = false
+      resetPanel()
       panel.close()
     },
   }

@@ -265,7 +265,7 @@ export function workshop({ group, label, texture }) {
         c.fillRect(0, 147, W, 5)
         c.fillStyle = '#72200f'
         c.font = 'bold 24px monospace'
-        c.fillText('LONG WAVE    •    RELAY BAND    •    8 CH', 512, 188)
+        c.fillText('ДЪЛГИ ВЪЛНИ    •    8 КАНАЛА', 512, 188)
       },
       0.37,
     )
@@ -278,8 +278,8 @@ export function workshop({ group, label, texture }) {
       dial(radio, x, -0.021, 0.011, 0.08)
       knob(radio, x, -0.021, 0.017, 0.056)
     }
-    label(radio, -0.42, -0.123, 0.013, 0.126, 0.032, 'GAIN')
-    label(radio, 0.108, -0.123, 0.013, 0.125, 0.032, 'BAND')
+    label(radio, -0.42, -0.123, 0.013, 0.126, 0.032, 'УСИЛВАНЕ')
+    label(radio, 0.108, -0.123, 0.013, 0.125, 0.032, 'ОБХВАТ')
     for (let j = 0; j < 15; j++)
       slab(radio, 0.353, -0.104 + 0.012 * j, 0.009, 0.251, 0.007, 0.01, black, resin)
     slab(radio, 0.282, 0.197, 0.016, 0.32, 0.151, 0.033, black, resin, 0.012)
@@ -310,7 +310,7 @@ export function workshop({ group, label, texture }) {
         c.fillStyle = '#31231b'
         c.font = 'bold 44px monospace'
         c.textAlign = 'center'
-        c.fillText('SIGNAL   /   dB', 512, 340)
+        c.fillText('СИГНАЛ   /   dB', 512, 340)
       },
       0.31,
     )
@@ -445,7 +445,7 @@ export function workshop({ group, label, texture }) {
         c.font = 'bold 30px monospace'
         c.fillText('N O R T H L I N E', 0, -181)
         c.fillStyle = '#87301a'
-        c.fillText('RELAY  /  04', 0, 225)
+        c.fillText('РЕЛЕ  /  04', 0, 225)
         for (let j = 0; j < 60; j++) {
           c.fillStyle = '#242824'
           c.fillRect(j % 5 ? -3 : -7, -485, j % 5 ? 6 : 14, j % 5 ? 22 : 47)
@@ -613,11 +613,11 @@ export function workshop({ group, label, texture }) {
         )
       }
       disc(can, -0.112, 0.429, 0, 0.045, 0.041, brass, alloy, false)
-      label(can, 0, 0.215, 0.145, 0.116, 0.048, 'FUEL', '#962c19')
+      label(can, 0, 0.215, 0.145, 0.116, 0.048, 'ГОРИВО', '#962c19')
     }
     for (const [y, title] of [
-      [0.63, 'CLOSED   /   1988'],
-      [1.83, 'PERSONNEL   •   04'],
+      [0.63, 'ПРИКЛЮЧЕНО   /   1988'],
+      [1.83, 'ЛИЧЕН СЪСТАВ   •   04'],
     ]) {
       const carton = group(rack, -0.05, y, 0, y > 1 ? 0.071 : -0.045)
       slab(carton, 0, 0.201, 0, 0.721, 0.4, 0.504, 0xb38b60, card)
@@ -653,7 +653,7 @@ export function workshop({ group, label, texture }) {
       slab(kit, 0, 0.224, a * 0.095, 0.546, 0.019, 0.018, nickel)
       slab(kit, a * 0.217, 0.231, a * 0.095, 0.211, 0.054, 0.062, a < 0 ? red : jade, resin, 0.02)
     }
-    label(kit, 0, 0.123, 0.221, 0.293, 0.074, 'FIELD KIT   /   04')
+    label(kit, 0, 0.123, 0.221, 0.293, 0.074, 'ИНСТРУМЕНТИ   /   04')
   }
   function furnishings({ N, W, E, solid, models }) {
     const base = group(N, 0, 0, 0)
@@ -826,7 +826,7 @@ export function workshop({ group, label, texture }) {
         label(panel, 0.487, -0.465, 0.001, 0.202, 0.044, serial + '  /  88', '#484435', '#e6ce97')
     }
     rail(scope, 0, 0.116, 0.041, 1.27, 0.46, 0.012, nickel)
-    label(scope, 0, -0.453, 0.012, 0.25, 0.041, 'PM–2   /   91', '#484435', '#e6ce97')
+    label(scope, 0, -0.453, 0.012, 0.25, 0.041, 'PM–2   /   88', '#484435', '#e6ce97')
     for (const a of sides) {
       const x = a * 0.425
       for (let j = -9; j <= 9; j++) {
@@ -864,13 +864,13 @@ export function workshop({ group, label, texture }) {
     for (const y of [0.114, -0.122]) {
       for (const a of sides) slab(patch, 0.433 * a, y, 0.004, 0.377, 0.004, 0.004, nickel)
     }
-    label(patch, -0.465, -0.456, 0.01, 0.275, 0.046, 'LINE   /   600 Ω', '#532d1d', '#edcd8c')
+    label(patch, -0.465, -0.456, 0.01, 0.275, 0.046, 'ЛИНИЯ   /   600 Ω', '#532d1d', '#edcd8c')
     for (const a of sides) {
       for (let j = 0; j < 8; j++)
         slab(clock, a * 0.501, -0.12 + j * 0.064, 0.006, 0.039, 0.018, 0.012, black, resin)
       for (let j = 0; j < 4; j++) screw(bus, a * 0.739, 0.264 - j * 0.176, 0.01)
     }
-    label(clock, 0, -0.609, 0.011, 0.546, 0.046, 'RC–1    /    MECHANICAL INTERLOCK')
+    label(clock, 0, -0.609, 0.011, 0.546, 0.046, 'RC–1    /    БЛОКИРОВКА')
   }
   return { furnishings, receiver, television, timepiece, fittings, bake }
 }

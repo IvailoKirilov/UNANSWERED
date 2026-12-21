@@ -8,10 +8,10 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
   const black = 0x141616,
     nickel = 0xb3a38a
   const row = (i) => 0.232 - i * 0.236
-  label(bay, 0, 0.427, 0.001, 1.22, 0.095, '04    /    PATCH BAY')
-  label(scope, 0, 0.427, 0.001, 1.22, 0.095, '04    /    PHASE MONITOR')
-  button(bay, 0, -0.418, 0.39, 'CHECK', 'check')
-  button(scope, 0, -0.305, 0.31, 'LOCK', 'lock')
+  label(bay, 0, 0.427, 0.001, 1.22, 0.095, '04    /    СВЪРЗВАНЕ')
+  label(scope, 0, 0.427, 0.001, 1.22, 0.095, '04    /    ФАЗОМЕР')
+  button(bay, 0, -0.418, 0.39, 'ПРОВЕРИ', 'check')
+  button(scope, 0, -0.305, 0.31, 'ФИКСИРАЙ', 'lock')
   let returnLabel
   const lamps = [],
     cables = [],
@@ -43,7 +43,7 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
     )
     for (let j = 0; j < 3; j++) {
       const wire = group(bay, 0, 0, 0)
-      // Give crossing leads separate depth lanes and leave CHECK unobstructed.
+      // Give crossing leads separate depth lanes and leave ПРОВЕРИ unobstructed.
       const z = 0.144 + i * 0.049
       const sag = Math.max(i, j) === 2 ? .035 : .083
       const curve = new T.CatmullRomCurve3(
@@ -92,7 +92,7 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
       0.01,
       0.32,
       0.067,
-      id === 'freq' ? 'RATE' : 'PHASE',
+      id === 'freq' ? 'ЧЕСТОТА' : 'ФАЗА',
       '#182321',
       '#eee4bd',
       id,
@@ -132,11 +132,11 @@ export function instruments(s, { E, panel, cyl, box, button, group, label, textu
     c.fillStyle = '#9fffd6'
     c.fillText(
       !s.checked
-        ? 'AWAITING PATCH'
+        ? 'ОЧАКВА ВРЪЗКА'
         : s.aligned
-          ? 'LOCKED'
+          ? 'СВЪРЗАНО'
           : blind
-            ? 'NO REF     RATE ' + s.freq + '    PHASE ' + s.phase
+            ? 'NO REF     ЧЕСТОТА ' + s.freq + '    ФАЗА ' + s.phase
             : cancel
               ? 'NULL   /   CANCEL ECHO'
               : 'REF     /     INPUT',

@@ -14,13 +14,13 @@
 <canvas id="world"></canvas><div id="glass"></div><div id="snow"></div>
 <section id="hud" hidden>
 <div id="soundCue" aria-live="polite"></div>
-<header><span id="date"></span><span id="bag"><kbd>I</kbd> Дневник</span></header>
+<header><span id="date"></span><span id="reserve">Резерв <meter id="charge" min="0" max="100" low="40" high="60" optimum="100" value="100"></meter> <span id="units"></span></span><span id="bag"><kbd>I</kbd> Дневник</span></header>
 <div id="instrument" hidden><span id="tag"></span><strong id="instrumentName"></strong><small id="operation"></small><div class="meter" id="meter"></div></div>
 <div id="aim"></div><div id="prompt"></div>
 <div id="notice" role="status"></div>
-<section id="speech" hidden><small id="speaker"></small><div id="lineText"></div><small id="advance"></small></section><footer><div class="duty"><small id="stationName">Задача</small><span id="goal"></span></div><span id="help"></span></footer>
+<section id="speech" hidden><small id="speaker"></small><div id="lineText"></div><small id="advance"></small></section><footer><div class="duty"><small id="stationName">Задача</small><span id="goal"></span><small id="tasks"></small></div><span id="help"></span></footer>
 </section>
-<dialog id="device" aria-labelledby="deviceTitle"><div class="row"><small id="serial"></small><button id="back">Назад [Q]</button></div><h2 id="deviceTitle"></h2><form id="commands" autocomplete="off"></form><div role="status" id="response"></div></dialog>
+<dialog id="device" aria-labelledby="deviceTitle"><div class="row"><small id="serial"></small><button id="inspect">Оглед</button><button id="back">Назад [Q]</button></div><h2 id="deviceTitle"></h2><section id="inspection" hidden><canvas id="sample" width="600" height="360"></canvas><label>Завърти <input type="range" min="-180" max="180" value="0" id="rotate"></label></section><form id="commands" autocomplete="off"></form><div role="status" id="response"></div></dialog>
 <main id="menu">
 <div class="landscape"><div class="shower"></div></div>
 <div class="margin">
@@ -31,7 +31,7 @@
 <div class="slug" id="slug">Нощна смяна &nbsp; / &nbsp; 17 НОЕ 1988</div>
 <h1>UNANSWERED</h1>
 <p id="intro"></p>
-<nav class="actions" aria-label="Shift menu">
+<nav class="actions" aria-label="Меню на смяната">
 <button id="start" disabled>Зареждане</button>
 <button id="configure">Настройки</button>
 <button id="controls">Управление</button>
@@ -44,7 +44,7 @@
 <div class="setup">
 <div class="row"><small>FRS &nbsp; / &nbsp; Станция 04</small><button id="done"><kbd>Esc</kbd> Назад</button></div>
 <h2 id="prefs">Настройки</h2>
-<div class="panes"><nav aria-label="Настройки categories">
+<div class="panes"><nav aria-label="Настройки">
 <button data-panel="view"><svg viewBox="0 0 24 24"><path d="M2 4H22V17H2ZM12 17V21M6 21H18"/></svg>Картина</button>
 <button data-panel="mix"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg>Звук</button>
 <button data-panel="input"><svg viewBox="0 0 24 24"><path d="M1 5H23V19H1ZM4 9H6M8 9H10M12 9H14M16 9H20M4 12H7M9 12H11M13 12H15M17 12H20M7 15H17"/></svg>Управление</button>
@@ -55,6 +55,7 @@
 <label>Зрително поле<select id="fov"><option value="56">56°</option><option value="64" selected>64°</option><option value="72">72°</option><option value="80">80°</option></select></label>
 <label>Поклащане<input type="range" min="0" max="100" value="60" id="motion"><output for="motion"></output></label>
 <label>Чувствителност<input type="range" min="2" max="22" value="10" id="speed"><output for="speed"></output></label>
+<label>Субтитри<input type="range" id="captions" min="16" max="30" value="20"><output for="captions"></output></label>
 <p>Намали поклащането за по-стабилна камера.</p>
 </section>
 <section id="mix" hidden>
@@ -67,7 +68,7 @@
 </section>
 <section id="input" hidden>
 <h3>Управление</h3>
-<div class="keys"><div><kbd>WASD</kbd> Движение</div><div><kbd>Shift</kbd> Бързо</div><div><kbd>Mouse</kbd> Поглед</div><div><kbd>E / Click</kbd> Действие</div><div><kbd>Q</kbd> Назад</div><div><kbd>Колело</kbd> Селектор</div><div><kbd>E</kbd> Пластина</div><div><kbd>I</kbd> Дневник</div><div><kbd>Esc</kbd> Пауза</div><div><kbd>Space</kbd> Бавно</div><div><kbd>Клик</kbd> Избор</div><div><kbd>P</kbd> Пауза</div></div>
+<div class="keys"><div><kbd>WASD</kbd> Движение</div><div><kbd>Shift</kbd> Бързо</div><div><kbd>Мишка</kbd> Поглед</div><div><kbd>E / Клик</kbd> Действие</div><div><kbd>Q</kbd> Назад</div><div><kbd>Колело</kbd> Селектор</div><div><kbd>E</kbd> Пластина</div><div><kbd>I</kbd> Дневник</div><div><kbd>Esc</kbd> Пауза</div><div><kbd>Space</kbd> Бавно</div><div><kbd>Клик</kbd> Избор</div><div><kbd>P</kbd> Пауза</div></div>
 
 </section></div>
 <div class="row bottom"><small>Промените важат веднага</small><button id="defaults">По подразбиране</button></div>
@@ -76,16 +77,16 @@
 <dialog id="log" aria-labelledby="book">
 <div class="binder">
 <aside><div class="seal"><svg><use href="#mast"/></svg><div>СЕВЕР 04<small>Архив</small></div></div>
-<h2 id="book">Дневник</h2><div class="filters"><button id="allFiles" aria-pressed="true">Всички <span id="count"></span></button><button id="pins" aria-pressed="false">Закачени <span id="pinCount"></span></button></div><input id="findFile" type="search" aria-label="Find a file by title or number" placeholder="Търси запис…" autocomplete="off" maxlength="70"><div id="items" tabindex="0"></div><small id="noFiles" hidden>Няма записи</small></aside>
+<h2 id="book">Дневник</h2><div class="filters"><button id="allFiles" aria-pressed="true">Всички <span id="count"></span></button><button id="pins" aria-pressed="false">Закачени <span id="pinCount"></span></button></div><input id="findFile" type="search" aria-label="Търсене по име или номер" placeholder="Търси запис…" autocomplete="off" maxlength="70"><div id="items" tabindex="0"></div><small id="noFiles" hidden>Няма записи</small></aside>
 <article>
-<div class="row"><span id="stamp">Копие</span><button id="pin" hidden>Pin note</button><button id="close" aria-label="Close log"><kbd>I</kbd> Затвори</button></div>
+<div class="row"><span id="stamp">Копие</span><button id="pin" hidden>Закачи</button><button id="close" aria-label="Затвори дневника"><kbd>I</kbd> Затвори</button></div>
 <div class="sheet" tabindex="0"><small id="fileNumber"></small><h3 id="subject">Задача</h3><p id="entry"></p><div id="floorplan" hidden>
 <span class="planCaption">План 04 • с лице към прозореца • E за плъзгане на вратите</span>
 <div class="planRoom">
 <div class="planWall">АРХИВ<span data-spot="records">06 • Протоколи</span><span data-spot="tv">TV / VHS</span><span data-spot="maintenance">S-4 • Сервиз</span></div>
 <div class="planWall">ОПЕРАТОРСКА<span data-spot="phone">Слушалка</span><span data-spot="terminal">Терминал</span><span data-spot="paper">Дневник</span><span data-spot="radio">Радио</span><span data-spot="printer">Принтер</span><span data-spot="bed">Легло</span><span data-spot="door">Изход S-4</span></div>
 <div class="planWall">СЕРВИЗНО<span data-spot="parts">Блокове</span><span data-spot="module">Е + В</span><span data-spot="map">Карта</span></div>
-</div></div><section id="clippings" aria-label="Pinned evidence"></section></div>
+</div></div><section id="clippings" aria-label="Закачени улики"></section></div>
 <div class="row"><button id="duty">Задача</button><button id="hint">Насока</button></div>
 </article></div>
 </dialog>

@@ -10,6 +10,7 @@ export function bindMenu(game) {
   const defaults = controls.map((el) => el.value)
   const key = 'unanswered.hd.settings.62'
   function update() {
+    document.documentElement.style.setProperty('--caption-size', $('captions').value+'px')
     game.speed = $('speed').value * 0.000175
     for (const output of settings.querySelectorAll('output')) {
       const field = $(output.htmlFor[0])
@@ -17,7 +18,7 @@ export function bindMenu(game) {
         '--level',
         ((field.value - field.min) / (field.max - field.min)) * 100 + '%',
       )
-      output.value = field.value + (field.id === 'speed' ? '' : '%')
+      output.value = field.value + (field.id === 'speed' ? '' : field.id==='captions' ? ' px' : '%')
     }
   }
   // file:// storage can be disabled. Never block a shift on a saved preference.

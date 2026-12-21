@@ -169,7 +169,7 @@ export function room(parent, s) {
         c.fillStyle = '#acfada'
         c.font = '16px monospace'
         c.textAlign = 'left'
-        c.fillText('SP     /     TRACKING   ▂▃▅▆', 48, H - 51)
+        c.fillText('SP     /     СИНХРОН   ▂▃▅▆', 48, H - 51)
         for (let i = 0; i < 2200; i++) c.fillRect(Math.random() * 512, Math.random() * H, 1, 0.28)
       }
       c.fillStyle = color
@@ -322,7 +322,7 @@ export function room(parent, s) {
       0.1105,
       0.32,
       0.052,
-      ['', '22.08.88 / NIGHT SHIFT', '06-26', '23:47'][n],
+      ['', '26.10.88 / СМЯНА', '22.08.88', '23:47'][n],
       '#e1c897',
       '#251913',
     )
@@ -333,7 +333,7 @@ export function room(parent, s) {
       0,
       0.17,
       0.088,
-      ['', '22 AUG', '06-26', '23:47'][n],
+      ['', '26 ОКТ', '22.08.88', '23:47'][n],
       '#e1c897',
       '#251913',
     ).rotation.x = -Math.PI / 2
@@ -417,10 +417,10 @@ export function room(parent, s) {
   soften(box(radio, 0, -0.254, -0.349, 1.285, 0.153, 0.699, green))
   soften(box(radio, 0.273, 0.408, -0.169, 0.651, 0.152, 0.334, dark))
   screen(radio, 0.273, 0.408, 0.011, 0.582, 0.119, () => radioDisplay(s), '#ffbd69')
-  button(radio, -0.449, -0.25, 0.25, 'LISTEN', 'listen')
-  button(radio, 0.092, -0.25, 0.253, 'CALL', 'file')
-  button(radio, 0.422, -0.25, 0.243, 'SEND', 'send', red)
-  label(radio, -0.175, -0.25, 0.001, 0.217, 0.063, 'TUNE ↑', '#29271f', '#fff0ad', 'tune')
+  button(radio, -0.449, -0.25, 0.25, 'СЛУШАЙ', 'listen')
+  button(radio, 0.092, -0.25, 0.253, 'ПОВИКАЙ', 'file')
+  button(radio, 0.422, -0.25, 0.243, 'ПРЕДАЙ', 'send', red)
+  label(radio, -0.175, -0.25, 0.001, 0.217, 0.063, 'НАСТРОЙ ↑', '#29271f', '#fff0ad', 'tune')
   // Combined wall terminal and private line. The handset is a physical target.
   const console04 = panel(N, 'terminal', -2.62, 1.191, 0.51, 1.15, 0.84, green)
   console04.scale.set(.45,.6,.51)
@@ -437,7 +437,7 @@ export function room(parent, s) {
     box(overtime, 0.025 * Math.sin(i), i * 0.011, 0, 0.34, 0.01, 0.41, tan).rotation.y =
       0.3 * Math.sin(i * 4)
   }
-  label(overtime, 0, 0.084, 0.03, 0.282, 0.076, 'OVERDUE  /  06', '#eddfc2', '#752918').rotation.x =
+  label(overtime, 0, 0.084, 0.03, 0.282, 0.076, 'ПРОСРОЧЕНО  /  06', '#eddfc2', '#752918').rotation.x =
     -Math.PI / 2
   // Television
   const tv = group(N, 1.63, 0.914, 0.662, -0.17)
@@ -448,16 +448,16 @@ export function room(parent, s) {
     s.ending
       ? s.ending === 'Answered'
         ? 'ПРИЕТО'
-        : 'AV 1|NO SIGNAL'
+        : 'AV 1|НЯМА СИГНАЛ'
       : s.step === 'roll'
         ? '18.11.88|OP.04'
         : s.past
           ? tapeStamp(s).replace('  ','|')
           : tape(s)
-            ? '▶  PLAY|TAPE 0' + tape(s)
+            ? '▶  ПУСК|КАСЕТА 0' + tape(s)
             : s.stage >= 8
               ? 'OP.04|18.11.88'
-              : 'AV 1|NO SIGNAL',
+              : 'AV 1|НЯМА СИГНАЛ',
   )
   soften(box(tv, 0, 0.1, 0, 1.22, 0.19, 0.8, gunmetal), 0.021)
   box(tv, -0.11, 0.1, 0.414, 0.71, 0.085, 0.03, dark)
@@ -477,16 +477,16 @@ export function room(parent, s) {
   }
   cyl(bus, -0.52, -0.316, 0.04, 0.096, 0.08, dark, 'socket', true)
   const fuseIn = cyl(bus, -0.52, -0.316, 0.092, 0.066, 0.049, tan, 'socket', true)
-  label(bus, -0.29, -0.32, 0.006, 0.2, 0.08, 'FUSE')
-  button(bus, 0.48, -0.32, 0.32, 'TEST', 'test', red)
+  label(bus, -0.29, -0.32, 0.006, 0.2, 0.08, 'ПРЕДПАЗИТЕЛ')
+  button(bus, 0.48, -0.32, 0.32, 'ПРОБА', 'test', red)
   screen(bus, 0.064, -0.324, 0.018, 0.34, 0.1, () =>
     s.past === 1 || !s.stage
-      ? 'TEST'
+      ? 'ПРОБА'
       : (s.restored || s.stage >= 3) && (s.stage !== 10 || s.boost)
-        ? 'LIVE'
+        ? 'ВРЪЗКА'
         : s.test
           ? s.sequence.reduce((a, i) => a + amps[i], 0) + ' A'
-          : 'OPEN',
+          : 'ПРЕКЪСНАТО',
   )
   for (let i = 0; i < 5; i++)
     wire(
@@ -535,9 +535,9 @@ export function room(parent, s) {
     nodes[i].cap = cyl(nodes[i], 0, 0, 0, 0.083, 0.086, iron, null, true)
     label(map, x, y - 0.137, 0.019, 0.255, 0.075, towers[i], '#151f1c', '#fce9b9', 'node' + i)
   })
-  const signButton = button(map, 0.55, -0.497, 0.38, 'LINK', 'link', red)
+  const signButton = button(map, 0.55, -0.497, 0.38, 'ВРЪЗКА', 'link', red)
   const linkPrint = signButton.children.find((child) => child.userData.print)
-  const sign = label(signButton, 0, 0, 0.0279, 0.36, 0.069, 'SIGN', '#8f2d18')
+  const sign = label(signButton, 0, 0, 0.0279, 0.36, 0.069, 'ПОДПИС', '#8f2d18')
   cyl(map, -0.66, -0.49, 0.045, 0.086, 0.084, trim, 'key', true)
   box(map, -0.66, -0.49, 0.096, 0.018, 0.105, 0.024, dark, 'key')
   const key = group(map, -0.66, -0.49, 0.14)
@@ -567,16 +567,16 @@ export function room(parent, s) {
     0.005,
     1.43,
     0.101,
-    'CONTACT  /  SELF + NEIGHBOURS',
+    'КОНТАКТ  /  СЪСЕДНИ ПОСТОВЕ',
     '#91451f',
     '#fff0bd',
   )
   const clock = panel(W, 'clock', 1.64, 1.65, 0.27, 1.15, 1.38)
   clock.scale.set(.44,.52,.45)
   const { hr, min } = timepiece(clock)
-  button(clock, -0.36, -0.484, 0.251, 'HOUR', 'hour')
-  button(clock, -0.056, -0.484, 0.282, 'MIN', 'minute')
-  button(clock, 0.316, -0.484, 0.37, 'RELEASE', 'release', red)
+  button(clock, -0.36, -0.484, 0.251, 'ЧАС', 'hour')
+  button(clock, -0.056, -0.484, 0.282, 'МИН', 'minute')
+  button(clock, 0.316, -0.484, 0.37, 'ОСВОБОДИ', 'release', red)
   // Rear wall
   const door = group(S, -1.62, 0, 0.13)
   door.scale.set(.715,1.089,.8)
@@ -648,7 +648,7 @@ export function room(parent, s) {
   fuse.userData.id = 'fuse'
   cyl(fuse, 0, 0, 0, 0.061, 0.25, tan)
   for (const y of [-0.103, 0.103]) cyl(fuse, 0, y, 0, 0.067, 0.055, trim)
-  label(locker, 0, 1.63, 0.578, 0.25, 0.047, 'FUSE')
+  label(locker, 0, 1.63, 0.578, 0.25, 0.047, 'ПРЕДПАЗИТЕЛ')
   lamp(locker, 0, 1.52, 0.47, 0xffcf88, 0.36, 1.4)
   const archive = panel(S, 'archive', -2.85, 1.22, 0.67, 1.39, 0.86)
   solid(2.85, 3.14, 1.45, 0.75)
@@ -697,7 +697,7 @@ export function room(parent, s) {
     'ВРЕМЕНЕН РЕМОНТ',
     'ПРОБА НА ЛИНИЯТА',
     'НЯМА ПОВИКВАНЕ',
-    'YOU ARE STILL HERE',
+    'ОЩЕ СИ ТУК',
   ].map((str) => label(E, 0, 2.73, 0.1, 1.27, 0.14, str, '#572a21', '#efdab0'))
   soften(box(S, 1.47, 2.53, 0.068, 1.21, 0.15, 0.137, iron), 0.009)
   label(S, 1.47, 2.53, 0.138, 1.19, 0.13, '04   /   СКЛАД')

@@ -20,7 +20,7 @@ export const lampMode = () => false,
   evidenceMode = () => false,
   litSite = (s, i) => (i === 5 && s.signal) || s.path.includes(i)
 export const targetWave = () => [5, 5],
-  radioDisplay = (s) => 'CH ' + String(s.channel).padStart(2, '0')
+  radioDisplay = (s) => 'КАНАЛ ' + String(s.channel).padStart(2, '0')
 export const display = (s) => 'OP.04 |' + clock(s) + ' |' + s.energy + ' / 100'
 export const ringing = (s) => site(s) === 'phone'
 export const tape = (s) => s.inserted
@@ -78,7 +78,7 @@ export const steps = {
     'radio',
     'Пробвай предавателя',
     'Намери канала на централата.',
-    'Настрой 04. Задръж червения бутон за половин секунда.',
+    'Настрой 04. Задръж червения бутон за 0,6 секунди.',
     ['[Гласът на Радев се чува ясно. Стрелката на предавателя пада.]', 22],
   ],
   spare: [
@@ -325,7 +325,7 @@ export const steps = {
     'maintenance',
     'Намери правилната врата',
     'На касата се чете S-4.',
-    'Избери вътрешна S-4, сервизен режим и четири деления наляво.',
+    'Избери вътрешна S-4, сервизен режим и ' + turns + ' деления наляво.',
     range(202, 217),
   ],
   other: [
@@ -493,6 +493,11 @@ export function newGame() {
     bureau: false,
     cabinet: false,
     key: false,
+    copies: false,
+    passedWindow: false,
+    rollFound: false,
+    ready: false,
+    selector: 0,
     ending: '',
     inserted: 0,
     done: [],
@@ -547,6 +552,8 @@ export const starts = ['', 'overtime', 'august', 'loop']
 export function play(s, n) {
   if (s.past || !n || !(s.step === 'play' + n || s.done.includes(n))) return false
   s.returnTo = {
+    // Discard provisional logs on stop and on repeat viewings.
+    logs: {...s.logs},
     step: s.step,
     inserted: s.inserted,
     hour: s.hour,
@@ -568,9 +575,13 @@ export function play(s, n) {
 export function eject(s, completed = false) {
   const n = s.past
   if (!n) return
+  const firstViewing = completed && s.returnTo.step === 'play' + n
+  const tapeLogs = s.logs
   Object.assign(s, s.returnTo)
+  if (firstViewing) s.logs = tapeLogs
+  delete s.returnTo
   s.past = 0
-  if (completed && s.step === 'play' + n) {
+  if (firstViewing) {
     s.inserted = n
     s.done.push(n)
     enter(s, ['', 'drawing', 'reconnect', 'timeline'][n])
@@ -671,6 +682,7 @@ export function solve(s, place, d = {}) {
       break
     case 'tomorrow':
       s.inserted = 0
+      remember(s,'18.11 • OP.04','Всички случаи приключени.')
       break
     case 'kit':
       have(s, 'VHS 01')
@@ -691,7 +703,10 @@ export function solve(s, place, d = {}) {
     case 'reconnect':
     case 'other':
     case 'finalLink':
-      if (!connected(d)) return 'Пробата не достигна края. Провери кабела и четирите ноти.'
+      if (!d.from || !d.to) return 'Свържи и двата края на кабела.'
+      if (d.from !== '○') return 'Няма сигнал от сектор 06. Провери източника.'
+      if (d.to !== '║') return 'Ехо в слушалките. Потърси външната линия.'
+      if (!connected(d)) return 'Мелодията прекъсва. Настрой плъзгача за четири ноти.'
       if (id === 'august')
         remember(
           s,
@@ -712,7 +727,8 @@ export function solve(s, place, d = {}) {
       remember(s, 'Заповед за закриване', 'Елена е загинала. Върнете вещите на семейството.')
       break
     case 'roll':
-      if (!s.key || !d.moved) return 'Провери ключа и тънката ролка.'
+      if (!s.key) return 'Вземи ключа преди разписката.'
+      if (!s.rollFound && !d.moved) return 'Премести празната ролка надясно.'
       remember(s, 'Контролна ролка', record06)
       have(s, 'Лента 06-117')
       break
@@ -740,7 +756,8 @@ export function solve(s, place, d = {}) {
       if (d.cross !== '012') return 'Свери само разликите. Автоматът е вписан и на двата листа.'
       break
     case 'timeline':
-      if (d.cards !== '201' || d.proof !== 'off')
+      if (d.cards !== '201') return 'Подреди трите събития от най-ранното към най-късното.'
+      if (d.proof !== 'off')
         return 'Коя промяна на лампата доказва часа на отмяната?'
       remember(
         s,
@@ -757,7 +774,7 @@ export function solve(s, place, d = {}) {
       if (d.track !== 'II' || d.time !== '23:58') return 'Чува се само вентилаторът.'
       break
     case 'gain':
-      if (+d.volume < 65) return 'Има още глас под шума.'
+      if (!(+d.volume >= 65)) return 'Има още глас под шума.'
       s.listened = true
       s.patch = [-1, -1, -1]
       s.checked = s.aligned = false
@@ -814,6 +831,7 @@ export function solve(s, place, d = {}) {
         return 'Червена лампа. Селекторът се връща на нула без разход.'
       s.energy = 0
       s.ending = 'Answered'
+      remember(s,'18.11 • OP.04','Всички случаи приключени. [Зачеркнато] Предадено на външна служба.')
       break
     case 'leave':
       if (!s.ending || s.energy) return 'Заключено.'
@@ -826,7 +844,7 @@ export function solve(s, place, d = {}) {
       '23:58 • Вход преди регулатора',
       speech.map((n) => linesBG[n].join(' • ')).join('\n'),
     )
-  if (speech.length) remember(s, a[1], speech.map((n) => linesBG[n]?.join(' • ') || n).join('\n'))
+  if (speech.length && !(s.past && s.done.includes(s.past))) remember(s, a[1], speech.map((n) => linesBG[n]?.join(' • ') || n).join('\n'))
   if (['plate', 'august', 'report'].includes(id)) eject(s, true)
   else if (next) enter(s, next)
   return speech
@@ -869,4 +887,30 @@ export function cueTime(s,event,id) {
   if (event === 'other' && !String(id).includes('Броячът')) s.frameTime = '10.11.88  23:54'
   if (event === 'mute' && id===240) s.frameTime = '10.11.88  23:55'
   if (event === 'mute' && typeof id === 'string') s.frameTime = '10.11.88  23:58'
+}
+
+// These discoveries can happen outside the active task. They never advance
+// the route or charge the battery.
+export function discover(s,item) {
+  if (s.past) return
+  if (item === 'key' && s.unlatched) {
+    s.key = true
+    have(s,'Сервизен ключ')
+  }
+  if (item === 'roll' && s.unlatched) {
+    s.rollFound = true
+    remember(s,'Контролна ролка',record06)
+    have(s,'Лента 06-117')
+  }
+  if (item === 'copy' && s.step === 'leave') {
+    s.copies = true
+    have(s,'Оригинали за комисията')
+  }
+}
+export function reopen(s) {
+  if (s.step === 'remote' && !s.ending && s.energy === 40) enter(s,'decision')
+}
+export function setSelector(s,mode,notch) {
+  s.selector = notch
+  s.ready = mode === 'Сервиз' && notch === -turns
 }

@@ -1,3 +1,4 @@
+import { inspector } from './inspect.js'
 import { debugStation } from './debug.js'
 import { monitor } from './monitor.js'
 import { director } from './cinema.js'
@@ -87,6 +88,7 @@ function resetInput() {
 }
 const game = {
   state,
+  inspect: inspector(world.models,renderer),
   keys,
   resetInput,
   running: false,
@@ -461,7 +463,11 @@ function frame(now) {
         ? 'Затвори чекмеджето'
         : names[id]
     : ''
-  $('prompt').dataset.key = 'E'
+  $('prompt').dataset.key = 'E / клик'
+  $('charge').value = state.energy
+  $('units').textContent = state.energy + ' / 100'
+  $('world').classList.toggle('actionable', !!id)
+  $('tasks').textContent = ['01','02','03'].map((n,i)=> (state.done.includes(i+1)?'✓ ':'○ ')+n).join('   ')
   $('date').textContent = state.past ? tapeStamp(state)+'  ВИКТОР' : 'OP.04  /  '+shiftDate(state)+'  '+clock(state)
   $('goal').textContent = game.goal()
   $('stationName').textContent = player.x < -4 ? 'Архив' : player.x > 4 ? 'Сервизно' : 'Операторска'

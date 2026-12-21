@@ -66,7 +66,7 @@ export function setDressing({
   function report(c, W, H) {
     c.fillStyle = '#24201b'
     c.font = 'bold 27px monospace'
-    c.fillText('СВЪРЗОЧНА СЛУЖБА                    ОП. 04', 39, 65)
+    c.fillText('СВЪРЗОЧНА СЛУЖБА                    OP.04', 39, 65)
     c.fillRect(40, 81, W - 80, 6)
     c.font = 'bold 54px Georgia'
     c.fillText('Нощна смяна', 40, 158)
@@ -183,10 +183,10 @@ export function setDressing({
     (c, W, H) => {
       c.fillStyle = '#402411'
       c.font = 'bold 49px monospace'
-      c.fillText('NO LONE WORK', 47, 94)
+      c.fillText('НЕ РАБОТИ САМ', 47, 94)
       c.font = '35px monospace'
-      c.fillText('CLIMBERS MUST CALL IN', 47, 165)
-      c.fillText('BEFORE LEAVING SITE', 47, 223)
+      c.fillText('ОБАДИ СЕ НА ПОСТА', 47, 165)
+      c.fillText('ПРЕДИ ДА ТРЪГНЕШ', 47, 223)
     },
     0.073,
     '#e1b254',
@@ -206,7 +206,7 @@ export function setDressing({
       c.fillRect(0, 0, W, 170)
       c.fillStyle = '#f0dbad'
       c.font = 'bold 80px Georgia'
-      c.fillText('NOVEMBER', 42, 114)
+      c.fillText('НОЕМВРИ', 42, 114)
       c.fillStyle = '#292824'
       c.font = 'bold 40px monospace'
       c.fillText('1988       СЕВЕР', 52, 252)
@@ -239,7 +239,7 @@ export function setDressing({
         }
       }
       c.font = 'italic 49px Georgia'
-      c.fillText('Viktor   /   Last rota', 50, 994)
+      c.fillText('Виктор   /   Последна смяна', 50, 994)
     },
     -0.024,
   )

@@ -17,9 +17,9 @@ export function editor(s, { N, panel, group, box, cyl, label, button, screen, gr
   const slot = (i) => (i - 2.5) * 0.229
   const faces = [],
     reels = []
-  label(g, 0, 0.378, 0.001, 0.78, 0.073, '04   /   TAPE EDITOR')
+  label(g, 0, 0.378, 0.001, 0.78, 0.073, '04   /   МОНТАЖ')
   screen(g, 0, 0.237, 0.02, 0.74, 0.116, () =>
-    evidenceMode(s) ? evidenceMode(s) + '  ' + s.marked.length + '/3' : s.sealed ? 'SEALED' : s.excised && s.past === 3 ? 'CUT' : s.past === 2 ? 'SURVEY  /  A' : (s.stage === 8 && !s.recovered) ? 'FAULT  /  B' : 'NO MASTER',
+    evidenceMode(s) ? evidenceMode(s) + '  ' + s.marked.length + '/3' : s.sealed ? 'ЗАПЕЧАТАНО' : s.excised && s.past === 3 ? 'CUT' : s.past === 2 ? 'ОГЛЕД  /  A' : (s.stage === 8 && !s.recovered) ? 'ПОВРЕДА  /  B' : 'НЯМА ОРИГИНАЛ',
   )
   for (const x of [-0.56, 0.56]) {
     const wheel = group(g, x, 0.283, 0.027)
@@ -55,11 +55,11 @@ export function editor(s, { N, panel, group, box, cyl, label, button, screen, gr
   }
   // Keep the alternate legends out of the static panel batch.
   const legends = group(g, 0, 0, 0)
-  const swap = label(legends, -0.438, -0.362, 0.009, 0.494, 0.059, 'PICK TWO TO SWAP')
-  button(g, 0, -0.36, 0.306, 'JOIN', 'join')
+  const swap = label(legends, -0.438, -0.362, 0.009, 0.494, 0.059, 'ИЗБЕРИ ДВЕ')
+  button(g, 0, -0.36, 0.306, 'СЪБЕРИ', 'join')
   const times = label(legends, 0.438, -0.362, 0.009, 0.494, 0.059, 'W WALL  /  R REC')
-  const mark = label(legends, -0.438, -0.362, 0.009, 0.494, 0.059, 'MARK THREE')
-  const undo = label(legends, 0.438, -0.362, 0.009, 0.494, 0.059, 'REPEAT TO UNMARK')
+  const mark = label(legends, -0.438, -0.362, 0.009, 0.494, 0.059, 'ОТБЕЛЕЖИ ТРИ')
+  const undo = label(legends, 0.438, -0.362, 0.009, 0.494, 0.059, 'ПОВТОРИ ЗА ОТКАЗ')
   let lifted = -1
   return (dt, t) => {
     const evidence = evidenceMode(s)

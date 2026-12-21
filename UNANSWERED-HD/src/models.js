@@ -238,7 +238,7 @@ export function dressStation({
     0.01,
     1.059,
     0.058,
-    'ISOLATE BEFORE SERVICE     /     F   SAFETY',
+    'ИЗКЛЮЧИ ПРЕДИ РЕМОНТ',
     '#8a411f',
     '#ffdfab',
   )
@@ -319,8 +319,8 @@ export function dressStation({
     c.fill()
     c.fillStyle = '#e7d5a5'
     c.font = 'bold 30px monospace'
-    c.fillText('FRS    /    FOREST SURVEY', 45, 69)
-    c.fillText('SHEET 06    •    REV. 1988', 45, h - 46)
+    c.fillText('FRS    /    КАРТА НА РАЙОНА', 45, 69)
+    c.fillText('ЛИСТ 06    •    ИЗД. 1988', 45, h - 46)
     c.fillText('0      1      2 km', w - 360, h - 47)
     for (let j = 0; j < 4; j++) {
       c.fillStyle = j % 2 ? '#20302a' : '#e7d5a5'
@@ -537,7 +537,7 @@ export function dressStation({
   coat.add(new T.Mesh(mergeGeometries(pieces),cloth))
   const ticket = label(coat,.119,.182,front(.119,.182)+.013,.105,.061,'2   /   23 XI','#dac797','#352518')
   ticket.rotation.z = -.1
-  const name = label(coat,-.114,.193,0,.131,.042,'VIKTOR','#24271b','#eadbbb',null,20)
+  const name = label(coat,-.114,.193,0,.131,.042,'ВИКТОР','#24271b','#eadbbb',null,20)
   const pos = name.geometry.attributes.position
   for (let i=0;i<pos.count;i++) pos.setZ(i,front(name.position.x+pos.getX(i),name.position.y+pos.getY(i))+.003)
   name.geometry.computeVertexNormals()
@@ -557,7 +557,7 @@ export function dressStation({
   for (let i = 0; i < 5; i++)
     block(lid, 0.56, 1.901 + i * 0.051, 0.063, 0.542, 0.021, 0.047, 0x748576).rotation.x = 0.487
   label(lid, 0.55, 0.461, 0.031, 0.483, 0.162, '⚡  220 V', '#bc8735', '#181813')
-  label(locker, 0, 1.14, 0.578, 0.48, 0.047, 'BUS   /   VHS  II')
+  label(locker, 0, 1.14, 0.578, 0.48, 0.047, 'ШИНА   /   VHS  II')
   for (let i = 0; i < 3; i++) cone(fuse, 0, -0.054 + i * 0.054, 0, 0.072, 0.072, 0.021, ivory)
   // The scope scale is engraved by the workshop with one set of marks.
   for (const x of [-.425,.425]) ring(panels.scope, x, -.277, .044, .126, .005, chrome)
