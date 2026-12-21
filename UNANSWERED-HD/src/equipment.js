@@ -46,13 +46,36 @@ const tasks = (name, title) =>
   title +
   '</legend>' +
   ['Приключи', 'Отложи']
-    .map((v) => '<label><input type="radio" name="' + name + '" value="' + v + '">' + v + '</label>')
+    .map(
+      (v) => '<label><input type="radio" name="' + name + '" value="' + v + '">' + v + '</label>',
+    )
     .join('') +
   '</fieldset>'
 const caseFile =
   '17.11.88   /   06   /   ПРЕДАВАНЕ ПРИ ЗАКРИВАНЕ\nАварийно оборудване • OP.04\nТехническо потвърждение   —'
-const routes =
-  'Горен път ── мост ── × свлачище ── станция\n     └── река ── долен вход • синя бариера\nПортал → пеша до шести • 20 мин'
+const routes = `<svg class="routeChart" viewBox="0 0 480 185" role="img" aria-label="Горният път е прекъснат след моста. Долният покрай реката стига до синята бариера. От портала пеша са двайсет минути.">
+  <path d="M0 173 Q120 120 230 160 T480 134" stroke="#407b81" stroke-width="14" fill="none"/>
+  <g stroke-width="3" fill="none" stroke="#626757">
+    <path data-road="Мост" d="M38 88L132 38H335L436 88"/>
+    <path data-road="Портал" stroke-dasharray="5 6" d="M38 88H436"/>
+    <path data-road="Река" d="M38 88L132 128L335 145L436 88"/>
+  </g>
+  <g fill="#e1d3af" stroke="#383b32" stroke-width="2">
+    <circle cx="38" cy="88" r="20"/><circle cx="436" cy="88" r="20"/>
+    <circle cx="132" cy="38" r="15"/><circle cx="335" cy="38" r="15"/>
+    <circle cx="132" cy="128" r="15"/><circle cx="335" cy="145" r="15"/>
+  </g>
+  <g text-anchor="middle" fill="#262b24">
+    <text x="38" y="93">01</text><text x="436" y="93">06</text>
+    <text x="132" y="43">02</text><text x="335" y="43">03</text>
+    <text x="132" y="133">04</text><text x="335" y="150">05</text>
+    <text x="165" y="17">МОСТ</text><text x="269" y="19" fill="#932d24">СВЛАЧИЩЕ</text>
+    <text x="238" y="78">ПОРТАЛ • 20 МИН ПЕША</text>
+    <text x="202" y="119">РЕКА</text><text x="398" y="177">ДОЛЕН ВХОД</text>
+  </g>
+  <path d="M255 28l20 20m0-20l-20 20" stroke="#912820" stroke-width="6"/>
+  <path d="M377 105l14 23" stroke="#134a97" stroke-width="7"/>
+</svg>`
 const cards = ['Отменена', 'Разговор с Радев', 'Подготовка']
 const fold = btn('plate', 'СЕРВИЗ • задръж E') + btn('pull', 'Издърпай долния рафт')
 // Розетките и падащите списъци споделят едни и същи стойности.
@@ -70,7 +93,8 @@ const moduleForm =
   pick('to', 'Изход', ['∿', '║', '◉']) +
   slider('level', 'Настройка', 2, 10) +
   '<div id="signal"></div>'
-const jobs = tasks('one', 'Проба на радио') + tasks('two', 'Получени резервни части') + submit('Запиши')
+const jobs =
+  tasks('one', 'Проба на радио') + tasks('two', 'Получени резервни части') + submit('Запиши')
 const audioLabel = 'Камера 04 • Изпитания\nI  Микрофон на бюрото\nII  Вход преди регулатора'
 function content(s, id) {
   switch (id) {
@@ -145,7 +169,9 @@ function content(s, id) {
         submit('Поискай проверка')
       )
     case 'folder':
-      return 'Пропуск до служебния вход. Вътрешното отделение е запечатано.' + submit('Вземи папка 06')
+      return (
+        'Пропуск до служебния вход. Вътрешното отделение е запечатано.' + submit('Вземи папка 06')
+      )
     case 'sign':
       return (
         caseFile +
@@ -188,7 +214,7 @@ function content(s, id) {
     case 'finalLink':
       return (
         (id === 'august'
-          ? 'Чертеж   ○ = 06    Външна = ▧'
+          ? 'Чертеж   ○ = 06    Външна = [закрито с тиксо] • Елена спомена две черти.'
           : id === 'finalLink'
             ? 'През отворите • ○ ─── ║'
             : btn('wipe', 'Избърши скалата')) +
@@ -289,7 +315,9 @@ function content(s, id) {
       )
     case 'route':
     case 'confirm':
-      return routes + pick('path', 'Подход', ['Мост', 'Река', 'Портал']) + color + submit('Потвърди')
+      return (
+        routes + pick('path', 'Подход', ['Мост', 'Река', 'Портал']) + color + submit('Потвърди')
+      )
     case 'decision':
       return (
         '06   Медицинска помощ • Долен вход • Синя бариера • 1 пострадал\n17.11   ' +
@@ -336,6 +364,7 @@ export function equipment(game) {
   // При submit събираме временния избор и стойностите на полетата.
   const data = () => ({ ...progress, ...Object.fromEntries(new FormData(f)) })
   function close() {
+    if (place === 'printer') s.drawer = false
     clearTimeout(wait)
     clearTimeout(tx)
     held = false
@@ -395,14 +424,16 @@ export function equipment(game) {
             '04 Централа   /   06 Служебен вход' +
             slider('channel', 'Канал', s.channel, 6) +
             '<output id="dial"></output>',
-          shelf: '06   /   Аварийно оборудване. Три отложени ремонта на S-4.',
+          records: '06   /   Протоколи и заповеди. Сервизните папки са отсреща.',
+          maintenance: 'S-4   /   Три отложени ремонта. Протоколите за шести са отсреща.',
           clock: clock(s),
           map: routes,
           coat: 'В джоба има три скъсани билета.',
           camera: audioLabel,
           locker: btn('lid', s.cabinet ? 'Затвори' : 'Отвори'),
         }[p] || 'В готовност.'
-    if (p === 'terminal' && s.step === 'remote') body = btn('return', 'Отвори отново външната заявка')
+    if (p === 'terminal' && s.step === 'remote')
+      body = btn('return', 'Отвори отново външната заявка')
     if (p === 'printer' && s.step === 'leave')
       body =
         (s.ending === 'Answered'
@@ -452,7 +483,9 @@ export function equipment(game) {
     b.addEventListener('pointercancel', release)
   }
   function showSlots() {
-    f.querySelectorAll('.slot').forEach((el, i) => (el.textContent = cards[slots[i]] || '0' + (i + 1)))
+    f.querySelectorAll('.slot').forEach(
+      (el, i) => (el.textContent = cards[slots[i]] || '0' + (i + 1)),
+    )
   }
   function assign(i) {
     if (selected === null) {
@@ -467,6 +500,8 @@ export function equipment(game) {
   }
   function update() {
     const d = data()
+    for (const road of f.querySelectorAll('[data-road]'))
+      road.classList.toggle('chosen', road.dataset.road === d.path)
     if (d.channel != null) {
       s.channel = +d.channel
       $('dial').textContent = 'CH 0' + d.channel
@@ -481,7 +516,9 @@ export function equipment(game) {
         )
       $('cable').setAttribute(
         'd',
-        left < 0 || right < 0 ? '' : 'M 0 ' + (23 + 46 * left) + ' Q 150 178 300 ' + (23 + 46 * right),
+        left < 0 || right < 0
+          ? ''
+          : 'M 0 ' + (23 + 46 * left) + ' Q 150 178 300 ' + (23 + 46 * right),
       )
       s.patch = [-1, -1, -1]
       if (left >= 0) s.patch[[1, 0, 2][left]] = [1, 0, 2][right] ?? -1
@@ -490,12 +527,17 @@ export function equipment(game) {
       s.phase = +d.level % 8
       const count = d.from === '○' && d.to === '║' ? Math.max(1, 4 - Math.abs(7 - d.level)) : 0
       $('signal').textContent =
-        d.level + '   ' + '▮ '.repeat(count) + '· '.repeat(4 - count) + (count === 4 ? '   ● ● ●' : '')
+        d.level +
+        '   ' +
+        '▮ '.repeat(count) +
+        '· '.repeat(4 - count) +
+        (count === 4 ? '   ● ● ●' : '')
     }
     if ($('lamp')) {
       $('dial').textContent = d.notch
       $('dial').style.setProperty('--angle', d.notch * 19 + 'deg')
-      $('lamp').textContent = d.notch === -turns && d.mode === 'Сервиз' ? '🟢 Готово' : '🔴 Заключено'
+      $('lamp').textContent =
+        d.notch === -turns && d.mode === 'Сервиз' ? '🟢 Готово' : '🔴 Заключено'
     }
     if ($('sheet06'))
       $('sheet06').textContent =

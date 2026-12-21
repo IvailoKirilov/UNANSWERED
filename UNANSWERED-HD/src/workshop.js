@@ -569,7 +569,7 @@ export function workshop({ group, label, texture }) {
 
   function stores(W, solid) {
     const rack = group(W, -2.425, 0, 0.44)
-    solid(-3.56, 2.425, 0.885, 1.204)
+    solid(-9.16, 2.425, 0.885, 1.204)
     for (const a of sides) {
       for (const b of sides) {
         const x = 0.53 * a,

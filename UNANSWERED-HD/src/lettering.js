@@ -16,7 +16,7 @@ export function lettering() {
   let slot = 0
   return function label(parent, x, y, z, width, height, text, bg = '#182321', fg = '#eee4bd', id, segments = 1) {
     const paper = ['#d2bc93', '#e1c897', '#decc9a', '#dac797', '#d7c59f', '#ddc492'].includes(bg)
-    const plate = paper || ['#572a21','#873e20','#8a411f','#bc8735','#151f1c','#484435',
+    const plate = paper || ['#134a47','#68391d','#572a21','#873e20','#8a411f','#bc8735','#151f1c','#484435',
       '#532d1d','#24271b','#962c19'].includes(bg) || text.includes('STORES')
     const left = (slot % 8) * 512 + 8
     const top = Math.floor(slot++ / 8) * 128 + 6

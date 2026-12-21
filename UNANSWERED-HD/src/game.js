@@ -18,7 +18,7 @@ export const edges = [
 ]
 export const lampMode = () => false,
   evidenceMode = () => false,
-  litSite = (s, i) => i === 5 && s.signal
+  litSite = (s, i) => (i === 5 && s.signal) || s.path.includes(i)
 export const targetWave = () => [5, 5],
   radioDisplay = (s) => 'CH ' + String(s.channel).padStart(2, '0')
 export const display = (s) => 'OP.04 |' + clock(s) + ' |' + s.energy + ' / 100'
@@ -32,7 +32,8 @@ export const names = {
   radio: 'Радиостанция',
   printer: 'Принтер',
   door: 'Изход · S-4',
-  shelf: 'Архивен шкаф',
+  records: '06 • Протоколи',
+  maintenance: 'S-4 • Сервизен рафт',
   tv: 'Телевизор и VHS',
   parts: 'Шкаф с блокове',
   module: 'Резервен модул',
@@ -46,7 +47,7 @@ export const names = {
 export const dates = ['17.11.88', '26.10.88', '22.08.88', '14.11.88', '10.11.88', '11.11.88']
 export const tapes = ['', 'Резервен комплект', 'Пробата', 'След това']
 export const zone = (id) =>
-  ['tv', 'shelf'].includes(id)
+  ['tv', 'records', 'maintenance', 'clock'].includes(id)
     ? 'Архив'
     : ['module', 'parts', 'map'].includes(id)
       ? 'Сервизно'
@@ -121,9 +122,9 @@ export const steps = {
   ],
   water: ['terminal', 'Заведи искането на Павел', 'Какво е мокро?', 'Вода до таблото в сектор 06.'],
   folder: [
-    'shelf',
+    'records',
     'Вземи папка 06',
-    'Провери архива отляво.',
+    'Отляво в архива потърси 06 на стената откъм прозореца.',
     'Отвори описа на архивния шкаф.',
     ['[Принтерът отпечатва още един ред.]'],
   ],
@@ -147,10 +148,10 @@ export const steps = {
     ],
   ],
   kit: [
-    'shelf',
+    'maintenance',
     'Намери упътване за S-4',
     'Виж раздела за резервни части.',
-    'В архива вземи „Резервен комплект“.',
+    'На рафта S-4 срещу протоколите вземи „Резервен комплект“.',
   ],
   play1: [
     'tv',
@@ -182,17 +183,17 @@ export const steps = {
     ['26.10 • Заверил OP.04. Трите телефона замлъкват.'],
   ],
   plate: [
-    'shelf',
+    'maintenance',
     'Прибери папката',
     'Под надписа има подвижна пластина.',
-    'Задръж E и щракни върху долния рафт.',
+    'В архива при S-4 задръж E и щракни върху долния рафт.',
     [
       'Взет за проба. Върни при ролките след проверката.',
       '[Под картона има половин чертеж. Край на записа.]',
     ],
   ],
   drawing: [
-    'shelf',
+    'maintenance',
     'Намери другата половина',
     'Повтори движението на Виктор.',
     'Повдигни описа. Задръж E и издърпай рафта.',
@@ -237,7 +238,7 @@ export const steps = {
     ['10.11 • Повикване от Елена', 129, '10.11 • Повреда в оборудването. Случаят е приключен.'],
   ],
   order: [
-    'shelf',
+    'records',
     'Провери заповедта за закриване',
     'Има втори лист.',
     'Прелисти заповедта под описа на сектор 06.',
@@ -320,7 +321,7 @@ export const steps = {
     [175, 176, 177, '23:49 • Приет сигнал ●   Екип на път ○', 180, 182],
   ],
   manual: [
-    'shelf',
+    'maintenance',
     'Намери правилната врата',
     'На касата се чете S-4.',
     'Избери вътрешна S-4, сервизен режим и четири деления наляво.',
@@ -484,6 +485,7 @@ export function newGame() {
     step: 'hello',
     past: 0,
     stage: 0,
+    locked: false,
     energy: 100,
     channel: 4,
     drawer: false,
@@ -512,7 +514,8 @@ export function newGame() {
   }
 }
 export const site = (s) => steps[s.step][0]
-export const clock = (s) => String(s.hour).padStart(2, '0') + ':' + String(s.minute).padStart(2, '0')
+export const clock = (s) =>
+  String(s.hour).padStart(2, '0') + ':' + String(s.minute).padStart(2, '0')
 export function remember(s, k, v) {
   s.logs[k] = v
 }
@@ -543,6 +546,7 @@ export function play(s, n) {
   if (s.past || !n || !(s.step === 'play' + n || s.done.includes(n))) return false
   s.returnTo = {
     step: s.step,
+    inserted: s.inserted,
     hour: s.hour,
     minute: s.minute,
     channel: s.channel,
@@ -565,6 +569,7 @@ export function eject(s, completed = false) {
   Object.assign(s, s.returnTo)
   s.past = 0
   if (completed && s.step === 'play' + n) {
+    s.inserted = n
     s.done.push(n)
     enter(s, ['', 'drawing', 'reconnect', 'timeline'][n])
     s.stage = n * 2
@@ -653,10 +658,17 @@ export function solve(s, place, d = {}) {
         s.signed = d.which === 'sign'
         remember(s, '17.11 • Предаване', formStatus(s))
       } else
-        remember(s, '26.10 • Заверка', 'Техническо потвърждение —. Подписал OP.04. Смяна на Виктор.')
+        remember(
+          s,
+          '26.10 • Заверка',
+          'Техническо потвърждение —. Подписал OP.04. Смяна на Виктор.',
+        )
       break
     case 'handle':
       have(s, 'S-4 • половина I')
+      break
+    case 'tomorrow':
+      s.inserted = 0
       break
     case 'kit':
       have(s, 'VHS 01')
@@ -689,7 +701,8 @@ export function solve(s, place, d = {}) {
         s.unlatched = true
       }
       if (id === 'finalLink') {
-        if (!s.cover || !s.verified || !s.listened || d.light !== 'III') return 'Избери зелената лампа.'
+        if (!s.cover || !s.verified || !s.listened || d.light !== 'III')
+          return 'Избери зелената лампа.'
         s.signal = true
       }
       break
@@ -766,7 +779,15 @@ export function solve(s, place, d = {}) {
       break
     case 'route':
     case 'confirm':
-      if (d.path !== 'Река' || d.color !== 'Синя') return 'Свлачище над моста. Провери подхода и цвета.'
+      if (d.path !== 'Река' || d.color !== 'Синя')
+        return 'Свлачище над моста. Провери подхода и цвета.'
+      s.path = [0, 3, 4, 5]
+      remember(
+        s,
+        'Достъп до сектор 06',
+        'По реката до долния вход. Синя бариера. Горният път е прекъснат.',
+      )
+      if (id === 'route') speech = ['01 → 04 → 05 → 06   •   Долният път е проходим.']
       break
     case 'decision':
     case 'remote':
@@ -798,7 +819,11 @@ export function solve(s, place, d = {}) {
       break
   }
   if (id === 'audio')
-    remember(s, '23:58 • Микрофон на бюрото', speech.map((n) => linesBG[n].join(' • ')).join('\n'))
+    remember(
+      s,
+      '23:58 • Вход преди регулатора',
+      speech.map((n) => linesBG[n].join(' • ')).join('\n'),
+    )
   if (speech.length) remember(s, a[1], speech.map((n) => linesBG[n]?.join(' • ') || n).join('\n'))
   if (['plate', 'august', 'report'].includes(id)) eject(s, true)
   else if (next) enter(s, next)
@@ -814,6 +839,8 @@ export function ending(s) {
       : 'Външна заявка не е изпратена. Няма справка за Иво. Не знаеш дали гласът на Павел е бил на живо.'
   return (
     result +
-    (s.copies ? ' Комисията прие оригиналната лента. Виктор ще даде показания след лечението си.' : '')
+    (s.copies
+      ? ' Комисията прие оригиналната лента. Виктор ще даде показания след лечението си.'
+      : '')
   )
 }

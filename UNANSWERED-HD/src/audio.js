@@ -1,3 +1,16 @@
+const samples = import.meta.glob('./recordings/sfx/*.mp3', {
+  eager: true,
+  query: '?inline',
+  import: 'default',
+})
+const clips = {}
+function recorded(id, side = 0, volume = 1, delay = 0) {
+  if (!clips[id] || !ctx) return false
+  const src = sample(clips[id])
+  src.connect(gain(volume, pan(side, buses.effects)))
+  src.start(ctx.currentTime + delay)
+  return true
+}
 // Station 04 · all samples are generated locally on the first gesture.
 let ctx,
   noise,
@@ -49,6 +62,16 @@ export function positionSound(x, z, yaw) {
 }
 function init() {
   ctx = new AudioContext()
+  for (const [file, url] of Object.entries(samples)) {
+    const id = file.split('/').pop().slice(0, -4)
+    fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((b) => ctx.decodeAudioData(b))
+      .then((buffer) => {
+        clips[id] = buffer
+      })
+      .catch(() => console.warn('Invalid SFX', file))
+  }
   const limit = ctx.createDynamicsCompressor()
   limit.threshold.value = -12
   limit.ratio.value = 6
@@ -177,6 +200,7 @@ export function staticFX() {
   hit(-1700, 0.29, 0.12, 0.1, 0.25, 410)
 }
 export function contact(side, delay = 0, level = 0.075) {
+  if (recorded('step', side, level * 8, delay)) return
   const f = random(93, 126)
   hit(f, 0.41, level * 1.65, delay, side, f * 0.52, 'effects', 0.009)
   hit(-310, 0.24, level * 3, delay, side, 130)
@@ -202,6 +226,7 @@ export function spool(reverse) {
   hit(-490, 0.14, 0.4, 1.58)
 }
 export function bell() {
+  if (recorded('bell', phonePan, phoneLevel)) return
   for (const d of [0, 0.38])
     for (let i = 0; i < 5; i++) {
       const f = i % 2 ? 980 : 808
@@ -229,6 +254,7 @@ export function distant(late) {
   hit(-105, 3.7, 0.54, 0.08, 0.52, 59, 'weather', 0.42)
 }
 export function machine(id) {
+  if (recorded(id)) return
   const f = random(0.93, 1.07)
   if (['paper', 'directory', 'coat'].includes(id)) return menuSound('page')
   if (['freq', 'phase', 'hour', 'minute', 'tune'].includes(id)) {

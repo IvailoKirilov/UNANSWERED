@@ -1215,7 +1215,7 @@ h2 {
   box-shadow: inset 0 0 27px #0009;
   overflow-wrap: anywhere;
 }
-#device:is([data-place='paper'], [data-place='printer'], [data-place='shelf']) #commands {
+#device:is([data-place='paper'], [data-place='printer'], [data-place='records'], [data-place='maintenance']) #commands {
   background: linear-gradient(#ede0c5ed, #d1bd95ee), var(--grain);
   color: #252b24;
   border-color: #93836c;
@@ -1342,15 +1342,22 @@ h2 {
 body:has(#device[open]) #hud {
   visibility: hidden;
 }
-.cinema #glass {
-
-  animation: drive 16s ease-out forwards;
+.cinema #hud::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-block: 6vh solid #030607;
 }
-@keyframes drive {
-  to {
-    transform: scale(1.23) translateX(-4%);
-  }
+.cinema #speech {
+  width: min(810px, 88vw);
+  background: linear-gradient(90deg, transparent, #030809c9 12% 88%, transparent);
+  padding: 10px 6%;
+  box-shadow: none;
+  border: none;
+  text-align: center;
 }
+.cinema #advance { text-align:center; }
 .cinema #hud header {
   visibility: hidden;
 }
@@ -1374,7 +1381,7 @@ body.past #date {
     font-size: 11px;
   }
 }
-.landscape, body.cinema #glass {
+.landscape {
   background: url('./src/relay.png') 75% 40% / cover;
 }
 #help {
@@ -1383,28 +1390,6 @@ body.past #date {
 #advance {
   background: linear-gradient(90deg, #ffac6888 var(--read, 0%), transparent 0) top left/100% 1px
     no-repeat;
-}
-body.cinema #glass:after {
-  content: '';
-  position: absolute;
-  left: 8%;
-  bottom: -18%;
-  height: 100%;
-  width: 7px;
-  transform-origin: bottom;
-  background: linear-gradient(90deg, #212926, #0a0f10);
-  animation: wipe 4s infinite ease-in-out;
-  box-shadow: 6px -9px 5px #030e14a6;
-}
-@keyframes wipe {
-  0%,
-  55%,
-  100% {
-    transform: rotate(86deg);
-  }
-  24% {
-    transform: rotate(15deg);
-  }
 }
 #rack {
   display: grid;
@@ -1557,3 +1542,13 @@ body.cinema #glass:after {
     margin: 3px 0;
   }
 }
+
+.routeChart {
+  display:block;
+  width:100%;
+  background:linear-gradient(10deg,#d2bf98ea,#f3e7c7ee),var(--grain);
+  font:bold 14px var(--mono);
+  box-shadow:inset 0 0 21px #32180540;
+}
+.routeChart .chosen {stroke:#14764c;stroke-width:6}
+.routeChart .chosen[data-road="Мост"] {stroke:#aa4225}

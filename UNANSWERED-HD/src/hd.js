@@ -73,7 +73,7 @@ export function soften(mesh, r = 0.01) {
 }
 export function background(N) {
   const m = new T.Mesh(
-    new T.SphereGeometry(16, 96, 60),
+    new T.SphereGeometry(23, 96, 60),
     new T.MeshBasicMaterial({ side: T.BackSide, color: 0x416585, map: library.forest, fog: false }),
   )
   m.position.set(0, 1.3, 1)
@@ -126,7 +126,7 @@ export function background(N) {
     outside(t, s)
     wet.visible = s.ending !== "Answered"
     wet.material.uniforms.time.value = (s.stage >= 8 && !s.ending) ? -t : t
-    m.material.color.setHex((s.stage >= 8 && !s.ending) ? 0x973b26 : s.past === 2 ? 0x85a4ba : 0x8bc1e5)
+    m.material.color.setHex((s.stage >= 8 && !s.ending) ? 0x973b26 : s.past === 2 ? 0x85a4ba : 0x385473)
   }
 }
 export function lighting(scene, N) {

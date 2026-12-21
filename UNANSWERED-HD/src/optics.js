@@ -232,7 +232,7 @@ export function optics(renderer, scene, camera) {
     camera.updateMatrixWorld()
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     view.setFromProjectionMatrix(projection)
-    exterior.visible = view.intersectsBox(pane)
+    exterior.visible = camera.position.z < -3.48 || view.intersectsBox(pane)
     params.film.value = s.past
     renderer.setRenderTarget(frame)
     renderer.render(scene, camera)

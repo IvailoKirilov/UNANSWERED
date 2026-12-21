@@ -3,9 +3,18 @@
 Текстът и сюжетът са адаптирани от предоставения UNANSWERED Story V6.2 BG. Основата е съществуващият HD проект UNANSWERED. Three.js 0.180.0 рисува триизмерното пространство, Vite 7.2.2 пакетира JavaScript, CSS, изображенията и звука. Лицензът на Three.js е в THREE-LICENSE.txt. Версиите са заключени в package-lock.json.
 
 - OpenAI Codex / ChatGPT е използван за програмиране, моделиране чрез процедурна геометрия, адаптация на диалога, дизайн на пъзели, документиране и проверки с Node и Playwright в Edge.
-- OpenAI ImageGen е използван за оригиналния пейзаж в src/relay.png. Той се вижда в менюто и във въвеждащия кадър.
+- OpenAI ImageGen е използван за оригиналния пейзаж в src/relay.png. Той се вижда в менюто. Кадрите по време на игра се рисуват от Three.js.
 - Българските реплики са локално синтезирани от предоставения текст чрез eSpeak NG (@echogarden/espeak-ng-emscripten 0.3.5) и кодирани чрез @breezystack/lamejs. В играта са вградени резултатните MP3 записи. Няма услуга за озвучаване по време на игра. Гласовете са синтетични и не имитират конкретни актьори.
 - Дъждът, шумовете и тоновете са генерирани с Web Audio API. В src/wings.js са допълнителните помещения, шкафове, легло, количка, стол, камера и принтер.
+
+## Фотографски ориентири за новата геометрия
+
+Codex използва снимките за пропорции, детайли и разположение на частите. Геометрията е изградена в кода. Снимките не се разпространяват с играта.
+
+- [Водач на плъзгаща врата](https://commons.wikimedia.org/wiki/File:Schiebet%C3%BCr_aus_Glas_-Glasprofi24.jpg) и [метален обков](https://commons.wikimedia.org/wiki/File:Blue_Sliding_Door_%28Closeup%29.jpg)
+- [Флуоресцентна лампа](https://commons.wikimedia.org/wiki/File:18W_fluorescent_lamp.JPG), [вентил](https://commons.wikimedia.org/wiki/File:Valve.jpg) и [папка](https://commons.wikimedia.org/wiki/File:ANSI_ISO_C%2B%2B_WP.jpg)
+- [Столове от 1975 г.](https://commons.wikimedia.org/wiki/File:Jobber_Chairs_designed_by_Charles_%26_Jane_Dillon%2C_1975.jpg), [матричен принтер](https://commons.wikimedia.org/wiki/File:Amstrad_DMP_3000.JPG) и [Mera D100-M](https://commons.wikimedia.org/wiki/File:D100-M_Mera_B%C5%82onie.jpg)
+- [Рамо на чистачката](https://commons.wikimedia.org/wiki/File:Car_windshield_wiper_displayed.jpg) и [изглед през мокро стъкло](https://commons.wikimedia.org/wiki/File:Driving_through_heavy_rain_on_a_dimly_lit_road_with_blurred_visibility_and_windshield_wipers_in_action.jpg)
 
 ## HD assets and rendering
 

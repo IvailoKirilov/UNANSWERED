@@ -96,12 +96,12 @@ export function weather(scene, windowFrame) {
   let drawerOpen = false, lockerOpen = false
   const canvas = document.getElementById('world')
   return (t, state) => {
-    if (!state.past && ((!drawerOpen && state.drawer) || (!lockerOpen && state.cabinet))) {
+    if (!state.past && ((!drawerOpen && state.bureau) || (!lockerOpen && state.cabinet))) {
       burst.value = t
-      if (!drawerOpen && state.drawer) origin.value.set(-2.14, .79, -2.29)
+      if (!drawerOpen && state.bureau) origin.value.set(-2.14, .79, -2.29)
       else origin.value.set(-1.47, 1.77, 2.75)
     }
-    drawerOpen = state.drawer
+    drawerOpen = state.bureau
     lockerOpen = state.cabinet
     height.value = canvas.height
     time.value = t

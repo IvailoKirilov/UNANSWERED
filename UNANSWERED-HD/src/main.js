@@ -1,3 +1,6 @@
+import { monitor } from './monitor.js'
+import { director } from './cinema.js'
+import { entrances } from './partitions.js'
 import { resolveBody, resolveLocker } from './motion.js'
 import { equipment } from './equipment.js'
 import { optics } from './optics.js'
@@ -39,6 +42,13 @@ await loadStation(
 })
 const state = newGame(),
   world = room(scene, state)
+const updateMonitor = monitor(renderer, scene, camera, world)
+const film = director(scene, camera, world, state)
+const recordings = import.meta.glob('./recordings/voice/*.mp3', {
+  eager: true,
+  query: '?inline',
+  import: 'default',
+})
 // Reject rays outside the local bounds before testing detailed meshes triangle by triangle.
 scene.traverse((object) => {
   if (object.isMesh && !object.geometry.boundingBox) object.geometry.computeBoundingBox()
@@ -64,7 +74,11 @@ let queue = [],
   after,
   playing = false,
   liveTime = 0,
-  overhead = false
+  eventName,
+  cueIndex = 0,
+  lineTime = 0,
+  autoTime = 0,
+  finishPending = false
 function resetInput() {
   edge.setScalar(0)
   velocity.setScalar(0)
@@ -88,12 +102,13 @@ const game = {
   onStart() {
     if (!started) {
       started = true
-      document.body.classList.add('cinema')
-      talk(intro, () => {
-        document.body.classList.remove('cinema')
-        machine('door')
-        say('WASD • движение     E • действие     I • дневник и план')
-      })
+      talk(
+        intro,
+        () => {
+          say('WASD • движение     E • действие     I • дневник и план')
+        },
+        'intro',
+      )
     } else if (playing) {
       track.volume = ($('voice').value * $('sound').value) / 10000
       track.play().catch(() => {})
@@ -111,7 +126,8 @@ function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   renderer.setPixelRatio(
-    Math.min(devicePixelRatio, 1.5, 2560 / innerWidth, 1440 / innerHeight) * Number($('quality').value),
+    Math.min(devicePixelRatio, 1.5, 2560 / innerWidth, 1440 / innerHeight) *
+      Number($('quality').value),
   )
   renderer.setSize(innerWidth, innerHeight, false)
   lens.resize(Number($('quality').value))
@@ -131,7 +147,9 @@ function say(message) {
   $('notice').textContent = message
   notice = elapsed + 4
 }
-function talk(lines, done) {
+function talk(lines, done, event) {
+  eventName = event
+  cueIndex = 0
   game.busy = true
   resetInput()
   keys.clear()
@@ -140,11 +158,19 @@ function talk(lines, done) {
   advance()
 }
 function advance() {
+  if (eventName === 'leave' && !queue.length && lineTime < 4.1) {
+    finishPending = true
+    return
+  }
   track.pause()
   $('advance').style.setProperty('--read', '0%')
   playing = false
   if (!queue.length) {
-    overhead = false
+    film.stop()
+    eventName = null
+    finishPending = false
+    camera.position.copy(player)
+    camera.rotation.set(pitch, yaw, 0, 'YXZ')
     $('speech').hidden = true
     $('hud').classList.remove('speaking')
     game.busy = false
@@ -157,19 +183,25 @@ function advance() {
     [actor, text] = linesBG[id] || ['СЕВЕР   /   04', id]
   $('speech').hidden = false
   $('hud').classList.add('speaking')
-  overhead = (id >= 282 && id <= 286) || (id >= 228 && id <= 232)
+  film.cue(eventName, id, cueIndex++)
+  lineTime = 0
+  autoTime = Math.max(3, text.length / 14 + 0.9)
+  if (eventName === 'intro' && id === 9) staticFX()
   if (id === 125 || id === 129 || id === 240 || id === 341) staticFX()
   if (id === 150 || id === 159 || id === 291) distant(true)
+  if (eventName === 'august' && typeof id === 'string') tone(440, 0.48)
   if (id === 109) [330, 392, 494].forEach((f, i) => tone(f, 0.18, i * 0.23))
   $('speaker').textContent = actor
   $('lineText').textContent = text
   $('advance').textContent = 'E   /   Клик     Напред'
-  if (voices[id] && +$('voice').value && +$('sound').value) {
-    track.src = 'data:audio/mpeg;base64,' + voices[id]
+  const take = recordings['./recordings/voice/' + id + '.mp3']
+  if ((take || voices[id]) && +$('voice').value && +$('sound').value) {
+    track.src = take || 'data:audio/mpeg;base64,' + voices[id]
     track.volume = ($('voice').value * $('sound').value) / 10000
     playing = true
-    track.play().catch(() => {
-      playing = false
+    const current = track.src
+    track.play().catch((error) => {
+      if (current === track.src && error.name !== 'AbortError') playing = false
     })
   } else if (!voices[id]) machine('focus')
 }
@@ -182,31 +214,20 @@ track.addEventListener('ended', () => {
 })
 function sequence(lines, before, old) {
   const finish = () =>
-    talk(lines, () => {
-      if (state.step === 'end') complete()
-      if (old === 'test' || old === 'overtime') bell()
-      if (old === 'gain') staticFX()
-    })
+    talk(
+      lines,
+      () => {
+        if (state.step === 'end') complete()
+        if (old === 'test' || old === 'overtime') bell()
+        if (old === 'gain') staticFX()
+      },
+      old,
+    )
   if (before !== state.past) {
     game.busy = true
     spool(!!state.past)
     transition = { time: 0, finish, from: camera.position.clone(), q: camera.quaternion.clone() }
   } else {
-    if (old === 'leave') {
-      const from = camera.position.clone(),
-        q = camera.quaternion.clone(),
-        exit = new T.Vector3(1, 1.59, 3.77)
-      const heading = new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI, 0))
-      const start = performance.now()
-      function cross(now) {
-        if (!game.running || state.step !== 'end') return
-        const f = T.MathUtils.smoothstep(now - start, 0, 1900)
-        camera.position.lerpVectors(from, exit, f)
-        camera.quaternion.slerpQuaternions(q, heading, Math.min(1, f * 3))
-        if (f < 1) requestAnimationFrame(cross)
-      }
-      requestAnimationFrame(cross)
-    }
     if (old === 'loop') {
       player.set(-1.65, 1.59, -1.15)
       yaw = 0.67
@@ -216,7 +237,7 @@ function sequence(lines, before, old) {
       $('world').animate([{ opacity: 0 }, { opacity: 1 }], 800)
       staticFX()
     }
-    if (old === 'august') tone(554, 0.6, 0.35)
+    if (old === 'august') tone(440, 0.6, 0.35)
     if (old === 'friend' || old === 'mute' || old === 'gain')
       $('world').animate([{ opacity: 0 }, { opacity: 0.2 }, { opacity: 1 }], 950)
     finish()
@@ -228,21 +249,22 @@ function transport(dt) {
   const f = Math.min(1, tr.time / 1.94)
   const point = world.tv.localToWorld(new T.Vector3(-0.14, 0.774, 0.68))
   const q = world.tv.getWorldQuaternion(new T.Quaternion())
-  const fraction = T.MathUtils.smoothstep(f, 0, 0.65)
+  // A stopped tape cuts to static in place. Never fly through the partition.
+  const fraction = state.past ? T.MathUtils.smoothstep(f, 0, 0.65) : 0
   camera.position.lerpVectors(tr.from, point, fraction)
   camera.quaternion.slerpQuaternions(tr.q, q, fraction)
   $('snow').style.opacity = Math.sin(Math.PI * f) ** 4 * 0.9
   if (f >= 1) {
-    if (state.past) {
+    if (state.past === 2 || beforeModule()) {
+      player.set(7.08, 1.59, 1.68)
+      yaw = -Math.PI / 2
+      pitch = -0.08
+    } else if (state.past) {
       player.set(-1.53, 1.59, -0.84)
       yaw = 0.35
       pitch = -0.19
-    } else if (beforeModule()) {
-      player.set(5.58, 1.59, 1.68)
-      yaw = -Math.PI / 2
-      pitch = -0.08
     } else {
-      player.set(-4.84, 1.59, 0.05)
+      player.set(-6.02, 1.59, 0.05)
       yaw = Math.PI / 2
       pitch = -0.075
     }
@@ -291,11 +313,11 @@ function target() {
     archive: 'camera',
     patch: 'module',
     scope: 'module',
-    bus: 'shelf',
     directory: 'radio',
     drawer: 'paper',
     fuse: 'locker',
   }
+  if (entrances[id]) return id
   return alt[id] || (names[id] ? id : null)
 }
 function press() {
@@ -303,6 +325,11 @@ function press() {
   if (game.busy) return advance()
   const id = target()
   if (!id) return
+  if (entrances[id]) {
+    if (world.gates.toggle(id, player)) machine('door')
+    else say('Отстъпи от прага.')
+    return
+  }
   if (id === 'paper' && !state.past) state.bureau = !state.bureau
   if (id === 'bed' && state.step === 'friend') return talk([150])
   machine(id === 'paper' ? 'paper' : 'focus')
@@ -327,7 +354,7 @@ function walk(dt) {
   wish.multiplyScalar(precise ? 0.85 : hurry ? 3.05 : 2.08)
   velocity.lerp(wish, 1 - Math.exp(-(wish.lengthSq() ? 16 : 28) * dt))
   const old = player.clone()
-  const bounds = [...world.colliders]
+  const bounds = [...world.colliders, ...world.gates.bounds]
   if (state.bureau) {
     bounds.push([-2.78, -1.53, -2.36, -3.5 + world.drawer.position.z + 0.055])
   }
@@ -360,7 +387,8 @@ let last = performance.now(),
   scan = 0
 function frame(now) {
   requestAnimationFrame(frame)
-  const dt = Math.min(0.09, (now - last) / 1000)
+  const frameTime = Math.min(0.25, (now - last) / 1000)
+  const dt = Math.min(0.09, frameTime)
   last = now
   if (!game.running && !startButton.disabled) return
   if ($('log').open) return
@@ -375,6 +403,7 @@ function frame(now) {
       if (!state.minute) state.hour = (state.hour + 1) % 24
     }
   }
+  world.gates.update(dt, player)
   if (transition) transport(dt)
   else if (!game.busy && !$('device').open) walk(dt)
   if (game.running && !game.busy && !$('device').open) {
@@ -388,23 +417,34 @@ function frame(now) {
       nextCall = elapsed + 31
     }
   }
-  if (overhead) {
-    camera.position.set(-1.6, 2.7, -2.14)
-    camera.rotation.set(-1.23, -0.04, 0.016, 'YXZ')
+  if (game.busy && !transition) {
+    lineTime += frameTime
+    if ((finishPending && lineTime >= 4.1) || (!playing && lineTime >= autoTime)) advance()
+    if (!playing)
+      $('advance').style.setProperty('--read', Math.min(100, (lineTime / autoTime) * 100) + '%')
   }
-  positionSound(player.x, player.z, yaw)
   world.animate(
     dt,
     elapsed,
-    transition ? Math.min(1, transition.time * 1.6) : state.inserted ? 1 : 0,
+    transition && state.past ? Math.min(1, transition.time * 1.6) : state.inserted ? 1 : 0,
     state.step === 'end',
     game.busy && $('speaker').textContent === 'Радев',
+  )
+  film.update(frameTime)
+  positionSound(
+    camera.position.x,
+    camera.position.z,
+    new T.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y,
   )
   scene.updateMatrixWorld()
   if (!transition) $('snow').style.opacity = state.past ? 0.058 : 0.003
   const id = game.busy || $('device').open ? null : target()
   $('aim').classList.toggle('hot', !!id)
-  $('prompt').textContent = id ? names[id] : ''
+  $('prompt').textContent = id
+    ? entrances[id]
+      ? 'Плъзни вратата • ' + entrances[id]
+      : names[id]
+    : ''
   $('prompt').dataset.key = 'E'
   const freeze = ['memory', 'cancel', 'mute'].includes(state.step)
   const date =
@@ -433,6 +473,7 @@ function frame(now) {
   bounce.position.set(-0.33, 0.32, -0.05).applyQuaternion(camera.quaternion).add(camera.position)
   bounce.updateMatrixWorld()
   bounce.intensity = state.energy <= 40 ? 0.55 : 0.23
+  updateMonitor(state, elapsed)
   lens.render(state)
   if (startButton.disabled) {
     startButton.disabled = false

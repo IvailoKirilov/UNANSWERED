@@ -723,6 +723,7 @@ export function dressStation({
   return (t, s) => {
     blades.rotation.z = t * (s.past === 3 ? 0 : 0.91)
     tvGlow.material.opacity = 0.038 + 0.012 * Math.sin(28 * t)
+    exitLamp.material.color.setHex(s.ending ? 0x67ffa1 : 0xff3d19)
     exitLamp.material.opacity = 0.1 + 0.042 * Math.sin(3 * t)
     lamps.forEach((v, i) => (v.material = s.sequence.includes(i) ? green : material(black)))
     pulses.forEach(

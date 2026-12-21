@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { soften } from './hd.js'
+import { finish, soften } from './hd.js'
 // Локалната ос +Z на уредите гледа към оператора.
 export function wings({
   scene,
@@ -23,51 +23,49 @@ export function wings({
 }) {
   const paper = 0xd4c59f
   for (const sign of [-1, 1]) {
-    const x = sign * 5.8
-    box(scene, x, -0.061, 0, 3.63, 0.12, 7, floor)
-    box(scene, x, 3.26, 0, 3.63, 0.12, 7, iron)
+    const x = sign * 6.8
+    const paint = finish('wall', sign < 0 ? 0xab8b69 : 0x688887, [2, 0.52], 0.84)
+    box(scene, x, -0.061, 0, 5.6, 0.12, 7, floor)
+    box(scene, x, 3.26, 0, 5.6, 0.12, 7, plaster)
     for (const side of [-1, 1]) {
-      box(scene, x, 1.6, side * 3.55, 3.65, 3.2, 0.1, plaster)
-      for (const y of [0.12, 1, 3]) box(scene, x, y, side * 3.44, 3.65, 0.084, 0.085, dark)
-      const mid = side * 2.26
-      solid(4 * sign, mid, 0.17, 2.52)
-      box(scene, 4 * sign, 0.56, mid, 0.14, 1.12, 2.5, green)
-      box(scene, 4 * sign, 2.83, mid, 0.14, 0.74, 2.5, iron)
-      const glass = new T.MeshPhysicalMaterial({
-        color: 0x84b7ab,
-        metalness: 0.25,
-        roughness: 0.2,
-        transparent: true,
-        opacity: 0.2,
-      })
-      box(scene, 4 * sign, 1.79, mid, 0.042, 1.36, 2.5, glass)
-      for (const y of [1.13, 2.45]) box(scene, 4 * sign, y, mid, 0.2, 0.08, 2.5, dark)
-      for (const z of [1, 1.79, 2.58, 3.4]) box(scene, 4 * sign, 1.6, side * z, 0.16, 3.2, 0.07, dark)
+      box(scene, x, 1.6, side * 3.56, 5.62, 3.2, 0.12, plaster)
+      box(scene, x, 0.55, side * 3.485, 5.59, 1.1, 0.03, paint)
+      for (const y of [0.12, 1.1, 3.06]) box(scene, x, y, side * 3.44, 5.6, 0.084, 0.085, dark)
+      for (const y of [2.83, 2.91])
+        cyl(scene, x, y, side * 3.4, 0.022, 5.6, iron).rotation.z = Math.PI / 2
+      for (const dx of [-1.76, 1.76]) {
+        box(scene, x + dx, 1.6, side * 3.39, 0.23, 3.2, 0.22, plaster)
+        box(scene, x + dx, 0.55, side * 3.38, 0.246, 1.1, 0.24, paint)
+      }
     }
-    for (const face of [-1, 1]) {
-      const p = group(scene, sign * 4, 2.71, 0, (face * Math.PI) / 2)
-      box(p, 0, 0, 0, 2, 0.56, 0.16, iron)
-      label(
-        p,
-        0,
-        0,
-        0.085,
-        1.82,
-        0.255,
-        face === sign ? 'ОПЕРАТОРСКА' : sign < 0 ? '01   АРХИВ' : '02   СЕРВИЗ',
-        '#873e20',
-        '#fff3bf',
-      )
-    }
-    for (const z of [-2, 0, 2]) {
-      box(scene, x, 3.03, z, 3.6, 0.12, 0.1, dark)
-      box(scene, x, 2.953, z, 1.2, 0.038, 0.06, glow(sign < 0 ? 0xffbe6a : 0xb8edff))
+    for (const dx of [-1.76, 1.76]) box(scene, x + dx, 3.08, 0, 0.24, 0.24, 7, plaster)
+    for (const z of [-1.65, 1.65]) {
+      soften(box(scene, x, 3.08, z, 1.69, 0.13, 0.32, iron), 0.018)
+      box(scene, x, 3.01, z, 1.62, 0.027, 0.29, 0xbcbaa2)
+      const tube = glow(sign < 0 ? 0xffcb8a : 0xb8edff)
+      for (const d of [-0.076, 0.076]) {
+        cyl(scene, x, 2.958, z + d, 0.023, 1.46, tube).rotation.z = Math.PI / 2
+        for (const f of [-1, 1]) box(scene, x + f * 0.737, 2.969, z + d, 0.046, 0.09, 0.069, dark)
+      }
     }
   }
-  const gold = lamp(scene, -5.7, 2.49, 0.18, 0xffbb75, 7.3, 5.6)
-  const cold = lamp(scene, 5.52, 2.53, -0.42, 0x93d9ed, 8.5, 5.8)
+
+  // A low service passage under the pipe chase. Leave the inspection window clear.
+  for (const z of [0.16, 1.76]) {
+    box(scene, 4.87, 1.33, z, 1.36, 2.66, 0.14, plaster)
+    box(scene, 4.87, 0.55, z, 1.36, 1.1, 0.16, green)
+    for (const y of [0.08, 1.1, 2.44]) box(scene, 4.87, y, z, 1.36, 0.063, 0.193, iron)
+    soften(box(scene, 5.55, 1.28, z, 0.094, 2.56, 0.185, iron), 0.009)
+    solid(4.89, z, 1.42, 0.2)
+  }
+  box(scene, 4.88, 2.87, 0.96, 1.4, 0.66, 1.78, plaster)
+  for (const z of [0.29, 1.63])
+    cyl(scene, 4.89, 2.47, z, 0.038, 1.38, iron).rotation.z = Math.PI / 2
+  box(scene, 4.95, 2.523, 0.96, 0.58, 0.047, 0.16, glow(0xbde2da))
+  const gold = lamp(scene, -6.61, 2.49, 0.18, 0xffbb75, 7.3, 5.6)
+  const cold = lamp(scene, 6.77, 2.53, -0.42, 0x93d9ed, 8.5, 5.8)
   // Количка и телевизор
-  const cart = group(scene, -6.42, 0, 0, Math.PI / 2)
+  const cart = group(scene, -7.65, 0, 0, Math.PI / 2)
   cart.userData.id = 'tv'
   cart.add(tv)
   tv.position.set(0, 0.914, 0)
@@ -79,14 +77,16 @@ export function wings({
       cyl(cart, x, 0.49, z, 0.031, 0.8, iron)
       cyl(cart, x, 0.103, z, 0.103, 0.08, dark, null, true)
     }
-  solid(-6.86, 0, 1.9, 1.65)
+  solid(-7.65, 0, 1.06, 1.65)
   const shelves = []
-  for (const z of [-2, 2]) {
-    const g = group(scene, -6.72, 0, z, Math.PI / 2)
-    g.userData.id = 'shelf'
+  for (const z of [-3.04, 3.04]) {
+    const g = group(scene, -6.64, 0, z, z < 0 ? 0 : Math.PI)
+    g.userData.id = z < 0 ? 'records' : 'maintenance'
+    g.userData.fixedChildren = true
     const rack = group(g, 0, 0, 0)
-    shelves.push(rack)
-    solid(-7, z, 1.7, 1.89)
+    rack.userData.fixedChildren = true
+    if (z > 0) shelves.push(rack)
+    solid(-6.64, z, 1.98, 0.94)
     box(g, 0, 1.29, -0.32, 1.95, 2.58, 0.075, green)
     for (const a of [-0.94, 0, 0.94]) box(g, a, 1.29, 0, 0.042, 2.58, 0.68, iron)
     for (let j = 0; j < 6; j++) {
@@ -96,10 +96,28 @@ export function wings({
       for (let i = 0; i < 16; i++) {
         const x = (i - 7.5) * 0.11,
           h = 0.31 + 0.07 * Math.sin(i * j + 1)
-        const b = group(j === 1 ? rack : g, x, y + 0.027 + h / 2, 0.12 + 0.03 * Math.sin(i + z))
-        box(b, 0, 0, 0, 0.103, h, 0.345, [0x744137, 0x395955, 0xab956a, 0x283739][(j + i) % 4])
-        box(b, 0, 0.05, 0.174, 0.071, 0.11, 0.004, paper)
-        cyl(b, 0, -0.074, 0.175, 0.015, 0.008, dark, null, true)
+        const b = j === 1 ? rack : g,
+          cy = y + 0.027 + h / 2,
+          front = 0.285 + 0.025 * Math.sin(i + z)
+        box(b, x, cy, front - 0.17, 0.088, h - 0.012, 0.329, 0xb5a889)
+        const cover = [0x744137, 0x395955, 0xab956a, 0x283739][(j + i) % 4]
+        box(b, x, cy, front, 0.101, h, 0.016, cover)
+        for (const side of [-1, 1])
+          box(b, x + side * 0.048, cy, front - 0.17, 0.005, h, 0.34, cover)
+        box(b, x, cy + 0.05, front + 0.009, 0.071, 0.11, 0.004, paper)
+        cyl(b, x, cy - 0.074, front + 0.009, 0.019, 0.005, 0xb6ab8e, null, true)
+        cyl(b, x, cy - 0.074, front + 0.012, 0.014, 0.003, dark, null, true)
+        for (let l = 0; l < 3; l++)
+          box(
+            b,
+            x,
+            cy + 0.075 - l * 0.014,
+            front + 0.012,
+            0.034 + 0.017 * Math.sin(i + l),
+            0.004,
+            0.002,
+            iron,
+          )
       }
     }
     label(
@@ -114,21 +132,26 @@ export function wings({
     )
     label(g, 0, 1.07, 0.35, 1.35, 0.09, 'ОПИС    •    1988', '#e1c897', '#231d14')
   }
-  const parts = group(scene, 5.66, 0, -3.04)
-  parts.userData.id = 'parts'
-  solid(5.66, -3, 2.16, 1)
+  const parts = group(scene, 6.65, 0, -3.04)
+  parts.userData = { id: 'parts', fixedChildren: true }
+  solid(6.65, -3, 2.16, 1)
   box(parts, 0, 1.22, 0, 2.13, 2.44, 0.66, green)
   for (const a of [-1, 1]) {
     for (let j = 0; j < 5; j++) {
       const x = a * 0.51,
         y = 0.31 + j * 0.442
       soften(box(parts, x, y, 0.36, 0.991, 0.416, 0.062, iron), 0.014)
-      box(parts, x, y - 0.08, 0.435, 0.28, 0.04, 0.056, dark)
+      soften(box(parts, x, y - 0.08, 0.463, 0.28, 0.032, 0.04, dark), 0.012)
+      for (const side of [-1, 1]) {
+        cyl(parts, x + side * 0.12, y - 0.08, 0.42, 0.019, 0.069, iron, null, true)
+        cyl(parts, x + side * 0.12, y - 0.08, 0.485, 0.009, 0.006, 0xaab3a4, null, true)
+      }
+      soften(box(parts, x, y + 0.05, 0.394, 0.46, 0.115, 0.011, 0x897456), 0.004)
       label(
         parts,
         x,
         y + 0.05,
-        0.394,
+        0.401,
         0.43,
         0.09,
         (a < 0 ? 'БЛОК  ' : 'БРАК  ') + '0' + (j + 1),
@@ -140,25 +163,95 @@ export function wings({
   label(parts, 0, 2.57, 0.35, 1.77, 0.16, 'РЕЗЕРВНИ БЛОКОВЕ', '#873e20')
   // Тръби и маслена вана
   for (let i = 0; i < 5; i++) {
-    cyl(scene, 4.6 + i * 0.44, 1.56, 3.31, 0.068, 3.12, i % 2 ? dark : green)
-    for (const y of [0.3, 1.47, 2.61]) cyl(scene, 4.6 + i * 0.44, y, 3.31, 0.094, 0.1, iron)
+    cyl(scene, 5.53 + i * 0.54, 1.56, 3.31, 0.068, 3.12, i % 2 ? dark : green)
+    for (const y of [0.3, 1.47, 2.61]) cyl(scene, 5.53 + i * 0.54, y, 3.31, 0.094, 0.1, iron)
+    const v = group(scene, 5.53 + i * 0.54, 1.18 + (i % 2) * 0.35, 3.31, Math.PI)
+    v.userData.fixedChildren = true
+    cyl(v, 0, 0, 0, 0.107, 0.28, green)
+    for (const side of [-1, 1]) {
+      cyl(v, 0, side * 0.16, 0, 0.138, 0.047, iron)
+      for (let j = 0; j < 8; j++)
+        cyl(
+          v,
+          0.116 * Math.cos((j * Math.PI) / 4),
+          side * 0.16,
+          0.116 * Math.sin((j * Math.PI) / 4),
+          0.012,
+          0.07,
+          0xa59c88,
+        )
+    }
+    cyl(v, 0, 0, 0.118, 0.074, 0.144, green, null, true)
+    cyl(v, 0, 0, 0.19, 0.09, 0.035, iron, null, true)
+    cyl(v, 0, 0, 0.26, 0.021, 0.156, 0x927655, null, true)
+    const wheel = new T.Mesh(
+      new T.TorusGeometry(0.137, 0.015, 10, 40),
+      new T.MeshStandardMaterial({ color: 0x983722, roughness: 0.48, metalness: 0.35 }),
+    )
+    wheel.position.z = 0.316
+    v.add(wheel)
+    for (let j = 0; j < 3; j++)
+      cyl(v, 0, 0, 0.316, 0.009, 0.27, 0x983722).rotation.z = (j * Math.PI) / 3
+    cyl(v, 0, 0, 0.317, 0.034, 0.048, iron, null, true)
   }
-  solid(5.5, 3.35, 2.2, 0.38)
+  solid(6.6, 3.11, 2.73, 0.78)
   for (const k of ['patch', 'scope']) {
     const p = panels[k]
     label(p, 0, 0.67, 0, 1.49, 0.16, 'РЕЗЕРВ  /  Е + В', '#873e20')
   }
-  label(panels.map, 0, 0.84, 0, 1.68, 0.17, 'МАРШРУТИ  /  06', '#873e20')
+
   // Принтер с контролна лента
   const print = group(scene, 1.69, 0.914, -2.81)
   print.userData.id = 'printer'
   soften(box(print, 0, 0.211, 0, 0.96, 0.41, 0.69, green), 0.034)
-  box(print, 0, 0.41, 0, 0.86, 0.04, 0.47, iron)
-  cyl(print, 0, 0.52, -0.13, 0.124, 0.74, paper).rotation.z = Math.PI / 2
+  print.userData.fixedChildren = true
+  soften(box(print, 0, 0.412, 0, 0.86, 0.04, 0.47, iron), 0.012)
+  const spindle = group(print, 0, 0.54, -0.136)
+  const metal = finish('steel', 0xc6b899, [1, 1], 0.32, 0.54, 0.42)
+  for (const side of [-1, 1]) {
+    soften(box(print, side * 0.4, 0.47, -0.136, 0.055, 0.23, 0.22, green), 0.021)
+    cyl(spindle, side * 0.443, 0, 0, 0.066, 0.059, dark).rotation.z = Math.PI / 2
+    cyl(spindle, side * 0.474, 0, 0, 0.044, 0.009, metal).rotation.z = Math.PI / 2
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8
+      cyl(
+        spindle,
+        side * 0.444,
+        0.065 * Math.sin(a),
+        0.065 * Math.cos(a),
+        0.006,
+        0.052,
+        iron,
+      ).rotation.z = Math.PI / 2
+    }
+    for (let j = 0; j < 12; j++)
+      box(print, side * 0.48, 0.29, 0.12 - j * 0.028, 0.005, 0.109, 0.012, iron)
+    soften(box(print, side * 0.381, 0.422, 0.21, 0.057, 0.073, 0.198, green), 0.012)
+  }
+  for (const side of [-1, 1])
+    for (const y of [0.056, 0.338])
+      cyl(print, side * 0.434, y, 0.346, 0.012, 0.006, metal, null, true)
+  cyl(print, 0, 0.44, 0.28, 0.014, 0.734, metal).rotation.z = Math.PI / 2
+  for (const x of [-0.26, 0.26])
+    cyl(print, x, 0.44, 0.28, 0.022, 0.053, dark).rotation.z = Math.PI / 2
+  cyl(spindle, 0, 0, 0, 0.124, 0.74, paper).rotation.z = Math.PI / 2
   const strip = group(print, 0, 0.441, 0.098)
   box(strip, 0, 0, 0, 0.68, 0.007, 0.41, paper)
-  for (let i = 0; i < 9; i++)
-    box(strip, -0.065, 0.005, i * 0.035 - 0.15, 0.42 + 0.09 * Math.sin(i), 0.004, 0.008, dark)
+  strip.userData.fixedChildren = true
+  for (let i = 0; i < 11; i++) {
+    for (const x of [-0.317, 0.317]) cyl(strip, x, 0.004, i * 0.036 - 0.18, 0.006, 0.001, iron)
+    for (let j = 0; j < 3; j++)
+      box(
+        strip,
+        -0.232 + j * 0.181,
+        0.004,
+        i * 0.032 - 0.166,
+        0.088 + 0.047 * Math.sin(i + j),
+        0.001,
+        0.005,
+        iron,
+      )
+  }
   const tray = group(print, 0, 0.122, 0.37)
   box(tray, 0, 0, -0.122, 0.85, 0.16, 0.29, green)
   box(tray, 0, 0, 0.05, 0.24, 0.055, 0.05, dark)
@@ -188,9 +281,39 @@ export function wings({
     box(foot, 0, 0.082, 0.14, 0.05, 0.045, 0.33, iron)
     cyl(foot, 0, 0.055, 0.285, 0.054, 0.047, dark, null, true)
   }
-  soften(box(swivel, 0, 0.5, 0, 0.59, 0.133, 0.55, 0x5f3b2b), 0.05)
+  const vinyl = finish('steel', 0x94563b, [0.62, 0.52], 0.2, 0.015, 0.59)
+  swivel.userData.fixedChildren = true
+  cyl(chair, 0, 0.328, 0, 0.071, 0.193, dark)
+  cyl(chair, 0, 0.413, 0, 0.087, 0.037, metal)
+  soften(box(swivel, 0, 0.5, 0, 0.59, 0.133, 0.55, vinyl), 0.063)
+  soften(box(swivel, 0, 0.453, 0, 0.558, 0.062, 0.524, iron), 0.031)
+  for (const f of [-1, 1]) {
+    const x = f * 0.31
+    wire(
+      swivel,
+      [
+        [f * 0.16, 0.437, 0.14],
+        [x, 0.452, 0.14],
+        [x, 0.702, 0.137],
+        [x, 0.712, -0.171],
+        [x, 0.46, -0.142],
+        [f * 0.16, 0.438, -0.142],
+      ],
+      0.014,
+      metal,
+    )
+    soften(box(swivel, x, 0.728, -0.016, 0.062, 0.046, 0.362, dark), 0.022)
+    cyl(swivel, f * 0.028, 1.05, 0.34, 0.013, 0.024, metal, null, true)
+  }
   box(swivel, 0, 0.79, 0.29, 0.08, 0.62, 0.042, iron)
-  soften(box(swivel, 0, 1.09, 0.25, 0.585, 0.408, 0.118, 0x583625), 0.044)
+  const cushion = soften(box(swivel, 0, 1.09, 0.25, 0.585, 0.408, 0.118, vinyl), 0.056)
+  const positions = cushion.geometry.attributes.position
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i)
+    positions.setZ(i, positions.getZ(i) - 1.77 * x * x)
+  }
+  cushion.geometry.computeVertexNormals()
+  soften(box(swivel, 0, 1.05, 0.307, 0.136, 0.182, 0.033, iron), 0.012)
   const cam = group(scene, 0.75, 2.72, -2.98)
   cam.userData.id = 'camera'
   cam.rotation.x = 0.72
@@ -213,13 +336,14 @@ export function wings({
     const outage = s.energy <= 40
     gold.intensity = outage ? 2.9 : s.past === 2 ? 11 : 7
     cold.intensity = (outage ? 3.5 : 9) + Math.sin(t * 35) * (s.past === 3 ? 1.8 : 0.13)
-    tray.position.z = T.MathUtils.damp(tray.position.z, s.drawer ? 0.652 : 0.37, 9, dt)
+    tray.position.z = T.MathUtils.damp(tray.position.z, s.drawer && !s.past ? 0.652 : 0.37, 9, dt)
     strip.position.z = T.MathUtils.damp(
       strip.position.z,
-      s.step === 'sign' || s.ending ? 0.25 : 0.098,
+      s.step === 'sign' || s.step === 'jobs' || s.ending ? 0.25 : 0.098,
       6,
       dt,
     )
+    spindle.rotation.x = -(strip.position.z - 0.098) / 0.124
     swivel.rotation.y =
       s.past === 3 ? 0.5 * Math.sin(t * 0.73) : s.unlatched ? 0.17 * Math.sin(t) : 0.47
     dishes.visible = s.past === 3 && s.step !== 'loop' && s.step !== 'friend'

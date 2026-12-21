@@ -34,8 +34,8 @@ Commit the changed sources, documentation and rebuilt HTML together. Keep node_m
 | Story and state | src/game.js replaces the earlier 1989 route with the 1988 shift. The three tapes cover October overtime, the August test and the November aftermath and incident. The signature, service key, recovered evidence, charge and final decision affect later actions. |
 | Equipment | src/equipment.js builds HTML controls and delegates commands. It covers the radio hold, inspection blocks, shelf, cable sockets, four-note test, report corrections, timeline drag and drop, two audio tracks and S-4 selector. |
 | Movement and input | src/main.js handles the frame loop, camera, closest visible hit, transitions and playback. src/motion.js resolves walls and furniture. src/input.js manages pointer lock, keyboard state, journal search and pins. |
-| Space | src/room.js and src/wings.js build one locked station with open passages, glazed partitions, operator desk, archive, VHS cart, service equipment and exit. src/dressing.js and src/workshop.js supply physical details. src/hd.js, src/forest.js and src/optics.js control light, exterior and postprocessing. |
-| Interface | index.html, style.css, src/interface.js and src/menu.js provide the Bulgarian menus, settings, field log, map, hints and subtitles. src/relay.png supplies the illustrated arrival and title scene. |
+| Space | src/room.js and src/wings.js build one locked station with sliding doors (src/partitions.js), a service passage, wired glass, operator desk, archive, VHS cart, service equipment and exit. src/dressing.js and src/workshop.js supply physical details. src/hd.js, src/forest.js and src/optics.js control light, exterior and postprocessing. |
+| Interface | index.html, style.css, src/interface.js and src/menu.js provide the Bulgarian menus, settings, field log, map, hints and subtitles. src/relay.png supplies the menu. src/cinema.js stages real-time shots and src/monitor.js renders the desk on the CRT. |
 | Sound | src/audio.js synthesizes weather, fan, relay, telephone, controls, steps and tape effects. src/main.js plays MP3 lines and advances captions. Audio, camera and display preferences use local storage when available. |
 
 ## Editing the route safely
@@ -44,7 +44,9 @@ Read the steps table in src/game.js in order. solve normally advances to the nex
 
 **Story spoilers.** The reconstruction misplaces Radev’s warning. The control roll, line log, buffer and independent audio establish cancellation at 23:55 and the actual call at 23:58. Preserve this distinction. Charge falls from 100 to 80, 60 and 40. Remote release uses all 40. Sending uses 25 and leaves 15 for local release. A preview, failed attempt or replay must never spend charge twice.
 
-## Editing the 144 spoken lines
+## Editing the spoken lines
+
+See [recording instructions](recording.md) for individual voice and effects overrides.
 
 Keep numeric IDs in src/lines.js stable because the script uses individual IDs and ranges. An ID maps to a speaker and Bulgarian caption. src/voices.js contains matching Base64 MP3 clips. The optional generator has its own lockfile and is independent of the runtime build.
 
@@ -63,7 +65,7 @@ node tools/synth/make.mjs
 
 ## Verification and next work
 
-- The 14 Node tests cover both signature choices crossed with both endings, state guards, collisions and geometry. See game.test.js, clues.test.js, motion.test.js and rendering.test.js.
+- The Node tests cover both signature choices crossed with both endings, state guards, collisions and geometry. See game.test.js, clues.test.js, motion.test.js and rendering.test.js.
 - Edge reached both endings in accelerated browser checks. The browser driver was a local development aid. npm test runs the Node suite only. See [test notes](playtest.md) for the actual scope.
 - For a manual regression, try a short radio press, early key pickup, stopping and replaying a tape, a wrong timeline, cancel then reopen the request, an incorrect local dial setting, optional evidence collection and restart.
-- First-time completion in 30–35 minutes remains unmeasured. Test with unfamiliar players before tuning hints. Review the synthetic voices and sound balance on headphones. The arrival uses an animated still. Progress is session-only.
+- First-time completion in 30–35 minutes remains unmeasured. Test with unfamiliar players before tuning hints. Review the synthetic voices and sound balance on headphones. Progress is session-only.

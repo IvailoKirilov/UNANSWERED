@@ -1,3 +1,4 @@
+import { partitions } from './partitions.js'
 import { wings } from './wings.js'
 import { batchFixed, localLighting, indexSurface } from './rendering.js'
 import { lettering } from './lettering.js'
@@ -210,11 +211,14 @@ export function room(scene, s) {
   box(scene, 0, 3.26, 0, 8, 0.12, 7, iron)
   const walls = [
     group(scene, 0, 0, -3.5),
-    group(scene, 7.6, 0, 0, -Math.PI / 2),
+    group(scene, 9.6, 0, 0, -Math.PI / 2),
     group(scene, 0, 0, 3.5, Math.PI),
-    group(scene, -7.6, 0, 0, Math.PI / 2),
+    group(scene, -9.6, 0, 0, Math.PI / 2),
   ]
   const [N, E, S, W] = walls
+  const plaque = group(N, -0.5, 2.935, -0.145, Math.PI)
+  soften(box(plaque, 0, 0, 0, 3.54, 0.37, 0.056, green), 0.011)
+  label(plaque, 0, 0, 0.03, 3.4, 0.31, 'СЕВЕР   •   СВЪРЗОЧНА СТАНЦИЯ № 4', '#134a47', '#fff2cc')
   walls.forEach((p, i) => {
     const w = i % 2 ? 7 : 8
     if (p === S) {
@@ -431,7 +435,7 @@ export function room(scene, s) {
   tv.scale.setScalar(0.735)
   tv.userData.id = 'tv'
   television(tv)
-  screen(tv, -0.14, 0.774, 0.369, 0.824, 0.635, (t) =>
+  const crt = screen(tv, -0.14, 0.774, 0.369, 0.824, 0.635, (t) =>
     s.ending
       ? s.ending === 'Answered'
         ? 'ПРИЕТО'
@@ -503,7 +507,16 @@ export function room(scene, s) {
   for (const [a, b] of edges) {
     const [x, y] = coords[a],
       [u, v] = coords[b]
-    const link = box(map, (x + u) / 2, (y + v) / 2, 0.01, Math.hypot(u - x, v - y), 0.021, 0.015, unlit)
+    const link = box(
+      map,
+      (x + u) / 2,
+      (y + v) / 2,
+      0.01,
+      Math.hypot(u - x, v - y),
+      0.021,
+      0.015,
+      unlit,
+    )
     link.rotation.z = Math.atan2(v - y, u - x)
     links.push({ link, a, b })
   }
@@ -519,7 +532,7 @@ export function room(scene, s) {
   cyl(map, -0.66, -0.49, 0.045, 0.086, 0.084, trim, 'key', true)
   box(map, -0.66, -0.49, 0.096, 0.018, 0.105, 0.024, dark, 'key')
   const key = group(map, -0.66, -0.49, 0.14)
-  key.userData.id = 'key'
+  key.userData.id = 'door'
   box(key, 0, 0, -0.023, 0.014, 0.057, 0.065, 0xc79942)
   const bow = new T.Mesh(new T.TorusGeometry(0.056, 0.013, 12, 48), material(0xc79942))
   bow.rotation.y = Math.PI / 2
@@ -557,22 +570,41 @@ export function room(scene, s) {
   // Rear wall
   const door = group(S, -1.62, 0, 0.13)
   door.userData.id = 'door'
+  door.add(key)
+  key.position.set(1.122, 0.927, 0.18)
+  key.scale.setScalar(0.68)
   for (const x of [-1.68, -0.3]) box(S, x, 1.14, 0.033, 0.125, 2.28, 0.19, dark)
   box(S, -0.99, 2.3, 0.041, 1.54, 0.12, 0.19, dark)
-  box(S, -1, -0.05, -2.1, 5, 0.1, 4.6, floor)
-  box(S, -1, 1.6, -5.7, 12, 4, 0.1, new T.MeshBasicMaterial({ color: 0x325266 }))
-  for (let i = 0; i < 32; i++) {
-    const x = -5 + ((i * 3.13) % 9)
-    cyl(S, x, 1.55, -4 - 0.84 * Math.sin(i), 0.046 + 0.042 * Math.cos(i), 3.7, dark)
+  // Reuse the north treeline's instanced foliage and wind shader on the landing.
+  const yard = scene.getObjectByName('exterior')
+  const landing = group(S, -1, 0, -1.62)
+  for (const tree of yard.children)
+    if (tree.isInstancedMesh || tree.geometry?.type === 'PlaneGeometry') {
+      const copy = tree.clone()
+      copy.raycast = () => {}
+      landing.add(copy)
+    }
+  const drops = N.children.find((m) => m.isLineSegments)?.clone()
+  if (drops) {
+    drops.raycast = () => {}
+    landing.add(drops)
   }
-  for (const y of [0.5, 0.86]) box(S, -0.2, y, -2.59, 3.7, 0.062, 0.07, iron)
+  box(S, -1, -0.082, -1.97, 6, 0.16, 4.1, floor)
+  box(S, -1, 3.11, -1.95, 6, 0.16, 4.14, pine)
+  for (const x of [-3.84, 1.84]) box(S, x, 1.51, -3.78, 0.19, 3.02, 0.19, pine)
+  for (const x of [-3.84, -2.47, -1.1, 0.27, 1.84]) {
+    cyl(S, x, 0.48, -3.78, 0.035, 0.96, iron)
+    cyl(S, x, 0.048, -3.78, 0.078, 0.096, dark)
+  }
+  for (const y of [0.48, 0.96]) cyl(S, -1, y, -3.78, 0.034, 5.75, iron).rotation.z = Math.PI / 2
   lamp(S, -1.3, 1.89, -1.36, 0x88ccff, 4.2, 4.3)
   soften(box(door, 0.63, 1.12, 0, 1.26, 2.24, 0.095, green), 0.012)
   for (const y of [0.48, 1.43]) soften(box(door, 0.63, y, 0.056, 1, 0.75, 0.033, gunmetal), 0.012)
   label(door, 0.63, 1.61, 0.0731, 0.74, 0.177, 'ИЗХОД  /  S-4')
   soften(box(door, 1.026, 1.02, 0.177, 0.246, 0.041, 0.051, trim), 0.018)
   cyl(door, 1.116, 1.02, 0.131, 0.042, 0.114, trim, null, true)
-  box(S, -1, 2.46, 0.21, 0.53, 0.127, 0.21, glow(0xff491b))
+  const beacon = glow(0xff491b)
+  box(S, -1, 2.46, 0.21, 0.53, 0.127, 0.21, beacon)
   const locker = group(S, 1.47, 0, 0.07)
   solid(-1.47, 3.14, 1.22, 0.72)
   soften(box(locker, 0, 1.12, 0, 1.18, 2.24, 0.09, iron), 0.012)
@@ -634,24 +666,25 @@ export function room(scene, s) {
     for (let i = 0; i < 15; i++)
       box(E, x, 0.19 + i * 0.052, 0.511, 0.556, 0.01, 0.052, green).rotation.x = 0.55
     for (const sign of [-1, 1])
-      for (const y of [0.09, 1.03]) cyl(E, x + sign * 0.285, y, 0.49, 0.013, 0.013, trim, null, true)
-    solid(7.33, x, 0.56, 0.73)
+      for (const y of [0.09, 1.03])
+        cyl(E, x + sign * 0.285, y, 0.49, 0.013, 0.013, trim, null, true)
+    solid(9.33, x, 0.56, 0.73)
   }
-  solid(-7.42, 0.55, 0.4, 1.65)
-  solid(-7.42, -1.64, 0.4, 1.2)
-  solid(7.42, 0, 0.4, 1.92)
+  solid(-9.32, 0.55, 0.6, 1.65)
+  solid(-9.32, -1.64, 0.6, 1.2)
+  solid(9.32, 0, 0.4, 1.92)
   const updateEditor = editor(s, { N, panel, group, box, cyl, label, button, screen, green })
   const updateRack = instruments(s, { E, panel, cyl, box, button, group, label, texture, green })
-  solid(7.42, 1.92, 0.4, 1.57)
-  solid(7.42, -1.92, 0.4, 1.57)
-  soften(box(E, 0, 2.59, 0.048, 1.29, 0.156, 0.1, iron), 0.008)
+  solid(9.32, 1.92, 0.4, 1.57)
+  solid(9.32, -1.92, 0.4, 1.57)
+  soften(box(E, 0, 2.73, 0.048, 1.29, 0.156, 0.1, iron), 0.008)
   const signs = [
-    'СЕВЕР   /   04',
+    'МАРШРУТИ   /   06',
     'ВРЕМЕНЕН РЕМОНТ',
     'ПРОБА НА ЛИНИЯТА',
     'НЯМА ПОВИКВАНЕ',
     'YOU ARE STILL HERE',
-  ].map((str) => label(E, 0, 2.59, 0.1, 1.27, 0.14, str, '#572a21', '#efdab0'))
+  ].map((str) => label(E, 0, 2.73, 0.1, 1.27, 0.14, str, '#572a21', '#efdab0'))
   soften(box(S, 1.47, 2.53, 0.068, 1.21, 0.15, 0.137, iron), 0.009)
   label(S, 1.47, 2.53, 0.138, 1.19, 0.13, '04   /   СКЛАД')
   const updateSheet = setDressing({
@@ -673,6 +706,19 @@ export function room(scene, s) {
     radio,
     tv,
     clock,
+  })
+  const gates = partitions({
+    scene,
+    group,
+    box,
+    cyl,
+    label,
+    solid,
+    plaster,
+    dark,
+    iron,
+    glow,
+    texture,
   })
   const annex = wings({
     scene,
@@ -850,20 +896,27 @@ export function room(scene, s) {
     }
     move(drawer.position, 'z', s.bureau && !s.past ? 1.69 : 1.17)
     lid.rotation.y = approach(lid.rotation.y, s.cabinet && !s.past ? -1.77 : 0, Math.min(dt, 0.024))
+    landing.visible = door.rotation.y > 0.008 || won || !!s.ending
+    if (drops) drops.visible = s.ending !== 'Answered'
     move(door.rotation, 'y', won ? 1.53 : s.ending ? 0.075 : 0)
     move(hatch.rotation, 'x', s.archive && !s.past ? 2.67 : 0)
     move(needle.position, 'x', -0.214 + 0.0612 * s.channel)
     move(mark.rotation, 'z', (-s.channel * Math.PI) / 4)
-    move(inserted.position, 'z', 0.65 - loading * 0.39)
-    inserted.visible = loading > 0
+    inserted.position.z = T.MathUtils.damp(
+      inserted.position.z,
+      0.65 - loading * 0.39,
+      s.step === 'roll' ? 2.4 : 10,
+      dt,
+    )
+    inserted.visible = loading > 0 || (s.step === 'roll' && inserted.position.z < 0.63)
     first.visible = false
     second.visible = false
     third.visible = false
     fuse.visible = !s.fuse
     move(fuseIn.position, 'z', s.test || s.past === 1 ? 0.092 : 0.32)
     fuseIn.visible = s.test || s.past === 1
-    move(key.position, 'z', s.key ? 0.14 : 0.38)
-    key.visible = s.cover
+    move(key.position, 'z', s.cover && !s.past ? 0.176 : 0.31)
+    key.visible = s.cover && !s.past
     const testing = !!lampMode(s)
     contactLabel.visible = resetLabel.visible = testing
     overrideLabel.visible = routeLabel.visible = !testing
@@ -889,11 +942,14 @@ export function room(scene, s) {
     overhead.intensity =
       (s.past === 2 || (!s.locked && !s.past) ? 12 : s.past === 3 ? 1 : s.stage >= 8 ? 1.1 : 1.68) +
       0.13 * Math.sin(t * 46)
-    alarm.intensity =
-      !s.locked || s.past === 1 || s.past === 2
+    beacon.color.setHex(s.ending ? 0x67ffa1 : 0xff491b).multiplyScalar(3)
+    alarm.color.setHex(s.ending ? 0x51ff94 : 0xff3816)
+    alarm.intensity = s.ending
+      ? 2
+      : !s.locked || s.past === 1 || s.past === 2
         ? 0
         : (s.stage >= 8 ? 7 : 3.3) * (1 + 0.43 * Math.sin(t * 3))
     displays.forEach((f) => f(t))
   }
-  return { drawer, lid, panels, colliders, animate, parts, tv }
+  return { crt, landing, gates, door, drawer, lid, panels, colliders, animate, parts, tv }
 }
