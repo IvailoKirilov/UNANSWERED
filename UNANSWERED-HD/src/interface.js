@@ -1,5 +1,15 @@
 import { steps, site, names, shiftDate, zone } from './game.js'
 const $ = (id) => document.getElementById(id)
+// Планът е обърнат към прозореца. Положителният yaw завърта погледа наляво.
+export function orientPlan({room, yaw, doors}) {
+  for (const column of document.querySelectorAll('.planWall')) {
+    const here = column.dataset.room === room
+    column.classList.toggle('occupied', here)
+    if (here) column.style.setProperty('--heading', -yaw + 'rad')
+  }
+  for (const door of doors)
+    $(door.id).textContent = door.open ? 'Отворено' : 'Затворено'
+}
 export function sheet(title, text, s, page) {
   const id = site(s),
     overview = title === 'Задача'

@@ -1,7 +1,7 @@
 import { inspector } from './inspect.js'
 import { debugStation } from './debug.js'
 import { monitor } from './monitor.js'
-import { director } from './cinema.js'
+import { director, thresholdTime } from './cinema.js'
 import { entrances, identify, interact } from './interaction.js'
 import { resolveBody, resolveLocker } from './motion.js'
 import { equipment } from './equipment.js'
@@ -60,6 +60,7 @@ const ray = new T.Raycaster(),
   mouse = new T.Vector2(),
   keys = new Set()
 const player = new T.Vector3(0.2, 1.59, 0.88)
+const roomName = () => player.x < -4 ? 'Архив' : player.x > 4 ? 'Сервизно' : 'Операторска'
 
 let yaw = 0,
   pitch = -0.12,
@@ -81,13 +82,14 @@ let queue = [],
   cueIndex = 0,
   lineTime = 0,
   autoTime = 0,
-  finishPending = false
+  crossing = false
 function resetInput() {
   edge.setScalar(0)
   velocity.setScalar(0)
 }
 const game = {
   state,
+  position: () => ({ room: roomName(), yaw, doors: world.gates.doors }),
   inspect: inspector(world.models,renderer),
   keys,
   resetInput,
@@ -159,13 +161,16 @@ function talk(lines, done, event) {
   keys.clear()
   queue = [...lines]
   after = done
+  if (event === 'leave') {
+    crossing = true
+    lineTime = 0
+    film.cue(event, queue[0], 0)
+    return
+  }
   advance()
 }
 function advance() {
-  if (eventName === 'leave' && !queue.length && lineTime < 4.1) {
-    finishPending = true
-    return
-  }
+  if (crossing) return
   track.pause()
   releaseVoice()
   $('advance').style.setProperty('--read', '0%')
@@ -174,7 +179,6 @@ function advance() {
     cueTime(state)
     film.stop()
     eventName = null
-    finishPending = false
     camera.position.copy(player)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     $('speech').hidden = true
@@ -190,7 +194,7 @@ function advance() {
   $('speech').hidden = false
   $('hud').classList.add('speaking')
   cueTime(state,eventName,id)
-  film.cue(eventName, id, cueIndex++)
+  if (eventName !== 'leave') film.cue(eventName, id, cueIndex++)
   lineTime = 0
   autoTime = Math.max(3, text.length / 14 + 0.9)
   if (eventName === 'intro' && id === 9) staticFX()
@@ -206,7 +210,9 @@ function advance() {
     name.className = 'vanish'
     $('lineText').replaceChildren('10.11 • Повикване от ',name)
   }
-  $('advance').textContent = 'E / Клик   Напред      F   Пропусни сцената'
+  $('advance').textContent = eventName === 'leave'
+    ? 'Станция 04   /   Край на връзката'
+    : 'E / Клик   Напред      F   Пропусни сцената'
   const take = recordings['./recordings/voice/' + id + '.mp3']
   if ((take || voices[id]) && +$('voice').value && +$('sound').value) {
     track.src = take || 'data:audio/mpeg;base64,' + voices[id]
@@ -315,6 +321,12 @@ function complete() {
   $('menu').querySelector('h1').textContent = 'UNANSWERED'
   $('slug').textContent += '   /   '+state.ending.toUpperCase()
   $('intro').textContent = ending(state)
+  if (state.ending === 'Unanswered') {
+    const receipt = document.createElement('span')
+    receipt.className = 'receipt'
+    receipt.textContent = '06-117   /   ' + state.logs['Разписка • 06-117']
+    $('intro').prepend(receipt)
+  }
   $('timecode').textContent = 'UNANSWERED'
   $('serviceStatus').textContent = 'Край на смяната'
 }
@@ -331,7 +343,7 @@ function target() {
   return identify(hit.object)
 }
 function press() {
-  if (transition) return
+  if (transition || eventName === 'leave') return
   if (game.busy) return advance()
   const id = target()
   if (!id) return
@@ -437,7 +449,10 @@ function frame(now) {
   }
   if (game.busy && !transition) {
     lineTime += frameTime
-    if ((finishPending && lineTime >= 4.1) || (!playing && lineTime >= autoTime)) advance()
+    if (crossing && lineTime >= thresholdTime) {
+      crossing = false
+      advance()
+    } else if (!crossing && (!playing || track.ended) && lineTime >= autoTime) advance()
     if (!playing)
       $('advance').style.setProperty('--read', Math.min(100, (lineTime / autoTime) * 100) + '%')
   }
@@ -472,7 +487,7 @@ function frame(now) {
   $('tasks').textContent = ['01','02','03'].map((n,i)=> (state.done.includes(i+1)?'✓ ':'○ ')+n).join('   ')
   $('date').textContent = state.past ? tapeStamp(state)+'  ВИКТОР' : 'OP.04  /  '+shiftDate(state)+'  '+clock(state)
   $('goal').textContent = game.goal()
-  $('stationName').textContent = player.x < -4 ? 'Архив' : player.x > 4 ? 'Сервизно' : 'Операторска'
+  $('stationName').textContent = roomName()
   $('help').style.opacity = now - game.lastInput > 5500 ? '.16' : '1'
   $('help').textContent = state.past ? 'T  Стоп   /   P  Пауза' : 'P  Пауза'
   if (elapsed > notice) $('notice').textContent = ''
@@ -492,7 +507,7 @@ function frame(now) {
   }
 }
 window.addEventListener('keydown', (e) => {
-  if (e.code==='KeyF' && !e.repeat && game.running && game.busy && !transition) {
+  if (e.code==='KeyF' && !e.repeat && game.running && game.busy && !transition && eventName !== 'leave') {
     queue.length = 0
     advance()
     return

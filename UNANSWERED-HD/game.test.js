@@ -27,6 +27,7 @@ for (const signed of [true, false])
           assert.equal(s.energy, charge)
         }
         const response = solve(s, site(s), d)
+        if (id === 'leave') assert.deepEqual(response, [send ? 331 : 341])
         assert.ok(Array.isArray(response), id + ' ' + response)
         if (charge !== s.energy) costs.push(s.energy)
       }
@@ -37,6 +38,8 @@ for (const signed of [true, false])
       assert.deepEqual(s.done, [1, 2, 3])
       assert.ok(s.verified && s.listened && s.key && s.drawing)
       assert.equal(ending(s).includes('евакуиран жив'), send)
+      assert.equal('Разписка • 06-117' in s.logs, !send)
+      assert.equal(s.logs['18.11 • OP.04'].includes('Предадено'), send)
       s.copies = true
       assert.match(ending(s), /Комисията/)
     })

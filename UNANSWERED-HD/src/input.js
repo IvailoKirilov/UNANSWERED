@@ -1,5 +1,5 @@
 import { steps } from './game.js'
-import { sheet, holdScreen } from './interface.js'
+import { sheet, holdScreen, orientPlan } from './interface.js'
 import { audio, mute, menuSound } from './audio.js'
 import { bindMenu } from './menu.js'
 const $ = (id) => document.getElementById(id)
@@ -39,6 +39,10 @@ export function bind(game) {
     if (document.pointerLockElement) document.exitPointerLock()
   }
   function start() {
+    // Нов запис или поправка на вече видян лист, например този от 18.11.
+    const changes = Object.keys(game.state.logs).filter(name => seen[name] !== game.state.logs[name])
+    $('bag').classList.toggle('new', changes.length > 0)
+    $('bag').dataset.files = changes.length
     document.body.classList.remove('paused')
     game.running = true
     $('hud').hidden = false
@@ -97,6 +101,7 @@ export function bind(game) {
   // Дневникът освобождава мишката. Затварянето му е нов потребителски жест.
   // Закачаме заглавия. Текстът винаги идва от общия дневник.
   const pinned = new Set()
+  let seen = { ...game.state.logs }
   let current = null
   let pinsOnly = false
   function compare() {
@@ -127,20 +132,48 @@ export function bind(game) {
     else pinned.add(current)
     compare()
   })
-  // Search only records already collected. Keep their original file numbers.
+  // Търсим само в събраните записи. Текстът остава обикновен текст дори при търсене на HTML.
   const search = $('findFile')
+  function highlight(node, text, query) {
+    node.replaceChildren()
+    const lower = text.toLowerCase()
+    let start = 0
+    while (query) {
+      const index = lower.indexOf(query, start)
+      if (index < 0) break
+      const mark = document.createElement('mark')
+      mark.textContent = text.slice(index, index + query.length)
+      node.append(text.slice(start, index), mark)
+      start = index + query.length
+    }
+    node.append(text.slice(start))
+  }
   function filterFiles() {
     const query = search.value.trim().toLowerCase()
     for (const file of items.children) {
+      const { name, page } = file.dataset
+      const text = game.state.logs[name]
       file.hidden =
-        (pinsOnly && !pinned.has(file.dataset.name)) ||
-        !(file.dataset.page + ' ' + file.dataset.name.toLowerCase()).includes(query)
+        (pinsOnly && !pinned.has(name)) ||
+        ![page, name, text].some(value => value.toLowerCase().includes(query))
+      if (!file.hidden) highlight(file.firstElementChild, name, query)
+    }
+    if (current) {
+      highlight($('subject'), current, query)
+      highlight($('entry'), game.state.logs[current], query)
     }
     $('noFiles').hidden = !!items.querySelector('button:not([hidden])')
   }
   search.addEventListener('input', () => {
     filterFiles()
     items.scrollTop = 0
+  })
+  search.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || event.repeat) return
+    const match = items.querySelector('button:not([hidden])')
+    if (!match) return
+    match.focus()
+    match.click()
   })
   function filterByPin(value) {
     pinsOnly = value
@@ -164,18 +197,20 @@ export function bind(game) {
     menuSound('page')
     log.showModal()
     $('bag').classList.remove('new')
-    $('bag').dataset.files = Object.keys(game.state.logs).length
+    orientPlan(game.position())
     if (document.pointerLockElement) document.exitPointerLock()
     search.value = ''
+    current = null
+    if (trace) trace.textContent = 'Избери запис и проследи click.'
     $('noFiles').hidden = true
     items.replaceChildren()
     items.scrollTop = 0
     const files = Object.keys(game.state.logs)
     $('count').textContent = files.length
-    filterByPin(false)
     let number = files.length
     for (const name of files.reverse()) {
       const b = document.createElement('button')
+      b.classList.toggle('fresh', seen[name] !== game.state.logs[name])
       b.dataset.name = name
       b.dataset.page = String(number--).padStart(2, '0')
       const span = document.createElement('span')
@@ -183,6 +218,8 @@ export function bind(game) {
       b.append(span)
       items.append(b)
     }
+    seen = { ...game.state.logs }
+    filterByPin(false)
     showPage('Задача', game.goal(), game.state)
     items.focus()
   }
@@ -202,10 +239,23 @@ export function bind(game) {
     hinted = true
     $('hint').textContent = 'Втора насока'
   })
+  // Показваме реалните фази в съществуващите обработчици само при ?debug=1.
+  const trace = new URLSearchParams(location.search).get('debug') === '1'
+    ? document.createElement('output') : null
+  if (trace) items.parentElement.append(trace)
+  function traceClick(event) {
+    if (!trace) return
+    if (event.eventPhase === Event.CAPTURING_PHASE)
+      trace.textContent = 'click · target = ' + event.target.localName + '\ncurrentTarget'
+    const phase = event.eventPhase === Event.CAPTURING_PHASE ? 'capture' : 'bubble'
+    trace.append('\n' + phase + ' → #' + event.currentTarget.id)
+    if (event.cancelBubble) trace.append(' · stopPropagation()')
+  }
   // Прихващането стига до диалога преди вложения span.
   log.addEventListener(
     'click',
     (event) => {
+      traceClick(event)
       if (event.target.closest('button:not(#close)'))
         menuSound(event.target.closest('#pin') ? 'press' : 'page')
     },
@@ -218,8 +268,10 @@ export function bind(game) {
     for (const b of event.currentTarget.children) b.classList.toggle('selected', b === button)
     showPage(button.dataset.name, game.state.logs[button.dataset.name], game.state, button.dataset.page)
     event.stopPropagation() // Спираме общото изчистване на избора в родителя.
+    traceClick(event)
   })
   log.addEventListener('click', (event) => {
+    traceClick(event)
     if (event.target.closest('.filters,#findFile,.sheet')) return
     for (const b of items.children) b.classList.remove('selected')
   })

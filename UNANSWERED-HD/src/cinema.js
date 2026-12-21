@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { machine, bell, latch } from './audio.js'
 
+// Гласът отвътре започва при обратния кадър, след прекрачването на прага.
+export const thresholdTime = 2.55
+
 // Positions and sight lines in station coordinates, in metres. Cuts follow the
 // dialogue cue so changing a recording's duration doesn't desynchronise the edit.
 const shots = {
@@ -269,7 +272,7 @@ export function director(scene, camera, world, state) {
   function update(dt) {
     if (!shot) return
     time += dt
-    if (shot === 'cross' && time >= 2.55) select('return')
+    if (shot === 'cross' && time >= thresholdTime) select('return')
 
     const drive = shot === 'hill',
       exit = shot === 'cross'

@@ -128,7 +128,8 @@ function drive([valid, signed, send, first]) {
     flush()
   }
   check(s.step === 'end' && s.energy === 0 && s.signed === signed && s.copies === signed,'result')
-  check(document.getElementById('menu').classList.contains('complete'),'end screen')
+  check(document.getElementById('speech').hidden, 'voice before threshold')
+  for (const code of ['KeyF', 'KeyE']) window.dispatchEvent(new KeyboardEvent('keydown',{code}))
   return s.ending
 }
 
@@ -177,7 +178,7 @@ async function main() {
         window.qa={state,open:game.device.open,current:()=>steps[state.step][0],
           flush(){
             if (transition) transport(2)
-            for(let i=0;game.busy && i<80;i++){lineTime=10;advance()}
+            for(let i=0;game.busy && eventName!=='leave' && i<80;i++){lineTime=10;advance()}
           }
         }`
       await route.fulfill({response,body})
@@ -193,16 +194,41 @@ async function main() {
       await p.evaluate(()=>window.qa.flush())
       await p.waitForFunction(()=>window.quick,null,{timeout:120000})
       console.log(n,count,await p.evaluate(()=>window.stats))
+      if (!n) {
+        await p.keyboard.press('i')
+        assert.equal(await p.locator('.occupied').getAttribute('data-room'),'Операторска')
+        assert.equal(await p.locator('#recordsDoor').textContent(),'Затворено')
+        assert.equal(await p.locator('#serviceDoor').textContent(),'Затворено')
+        if (process.env.PLAN_IMAGE) await p.screenshot({path:process.env.PLAN_IMAGE})
+        await p.locator('#findFile').fill('МОСТА')
+        await p.keyboard.press('Enter')
+        assert.equal(await p.locator('#entry mark').textContent(), 'моста')
+        await p.locator('#pin').click()
+        await p.locator('#pins').click()
+        await p.locator('#items span').click()
+        if (await p.locator('#log output').count()) {
+          assert.match(await p.locator('#log output').textContent(), /target = span.*capture → #log.*bubble → #items.*stopPropagation/s)
+          await p.locator('#duty').click()
+          assert.match(await p.locator('#log output').textContent(), /bubble → #log/)
+        }
+        await p.locator('#findFile').fill('06-117')
+        assert.ok(await p.locator('#noFiles').isVisible())
+        await p.locator('#close').click()
+      }
       const send = n%2 === 0
       const signed = n<2
       for (let j=0;j<5;j++) {
         const step = await p.evaluate(drive,[valid,signed,send,n===0])
         if (j === 4) {
           assert.equal(step,send?'Answered':'Unanswered')
+          await p.locator('#speech').waitFor({state:'visible'})
+          assert.equal(await p.locator('#speaker').textContent(),send?'Външен диспечер':'Непознат')
+          await p.locator('#menu.complete').waitFor()
           console.log({signed,step})
           break
         }
         assert.equal(step,['test','reply','callback','emergency'][j])
+        if (!j) assert.ok(await p.locator('#bag.new').count())
         const talk = p.locator('#talk')
         if (!n && !j) {
           await talk.click()
