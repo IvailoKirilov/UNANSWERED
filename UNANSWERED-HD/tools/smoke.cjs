@@ -2,7 +2,68 @@ const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
 
 // Inject only into the Vite response. No shortcuts ship in the game.
-// Advance captions and approach devices directly, keeping real puzzle handlers.
+// Only the view direction and elapsed simulation steps are automated.
+// Never assign player coordinates, inventory, puzzle progress or door positions.
+function approach(id) {
+  const {player,world,walk,resetInput,keys,press,target,scene,camera,turnTo} = window.qa
+  function go(x,z) {
+    resetInput()
+    keys.add('KeyW')
+    for (let i=0;i<200;i++) {
+      const dx=x-player.x, dz=z-player.z
+      if (Math.hypot(dx,dz)<.055) break
+      turnTo(Math.atan2(-dx,-dz))
+      walk(.035)
+    }
+    keys.delete('KeyW')
+    resetInput()
+    if (Math.hypot(x-player.x,z-player.z)>.1)
+      throw Error('Blocked going to '+id+' via '+[x,z]+' at '+player.toArray())
+  }
+  function use(expected,x,y,z) {
+    scene.updateMatrixWorld(true)
+    camera.lookAt(x,y,z)
+    const hit = target()
+    if (hit!==expected) throw Error('Expected '+expected+' hit '+hit+' from '+player.toArray())
+    press()
+  }
+  const stops = {
+    phone:[-2.85,-1.34,-2.85,.85,-2.51],terminal:[-2.62,-1.55,-2.62,1,-3],
+    paper:[-2.14,-1.36,-2.14,.77,-2.62],radio:[-.4,-.54,-.44,.86,-2.48],
+    printer:[1.69,-1.35,1.69,.92,-2.67],bed:[2.25,-.93,3.3,.51,-1.22],
+    door:[1,1.93,1,1.03,3.27],records:[-6.64,-1.58,-6.64,1,-3],
+    maintenance:[-6.64,1.64,-6.64,.94,3],tv:[-6.25,0,-7.63,1.04,0],
+    parts:[6.65,-1.5,6.65,1,-3],module:[7.74,1.92,9.23,1.46,1.92],
+    map:[7.74,0,9.37,1.27,0]
+  }
+  const [x,z,...aim] = stops[id]
+  const zone = n=>n < -4 ? -1 : n > 4 ? 1 : 0
+  const from = zone(player.x), to = zone(x)
+  function pass(side,inside) {
+    const entry = side<0 ? 5.85 : 6.15
+    go(side*(inside?entry:2.52),side*.96)
+    const gate = world.gates.doors.find(d=>d.sign===side)
+    if (!gate.open) {
+      use(gate.id,side*4,1.42,side*.96)
+      world.gates.update(1,player)
+    }
+    go(side*(inside?2.52:entry),side*.96)
+  }
+  if (!from) go(player.x,.12)
+  if (from && from!==to) pass(from,true)
+  if (from!==to && to) {
+    if (from) go(0,.12)
+    go(to*2.52,.12)
+    pass(to,false)
+  }
+  if (!to) {
+    if (from) go(from*2.52,.12)
+    go(x,.12)
+  }
+  go(x,z)
+  use(id,...aim)
+}
+
 function drive([valid, signed, send, first]) {
   const { state: s, flush, open, current } = window.qa
   const f = document.getElementById('commands')
@@ -102,8 +163,23 @@ function drive([valid, signed, send, first]) {
         })
         submit()
         break
-      case 'cover': click('key'); click('overlay'); submit(); break
-      case 'finalLink': submit(); click('green'); break
+      case 'cover':
+        click('key')
+        check(!f.querySelector('.secondSheet'),'revealed early')
+        click('overlay')
+        check(f.querySelector('.secondSheet'),'missing diagram')
+        submit()
+        break
+      case 'finalLink':
+        submit()
+        f.elements.level.value=6
+        f.elements.level.dispatchEvent(new Event('input',{bubbles:true}))
+        check(!button('green') && s.energy===40,'stale probe')
+        f.elements.level.value=7
+        f.elements.level.dispatchEvent(new Event('input',{bubbles:true}))
+        submit()
+        click('green')
+        break
       case 'decision':
         click('cancel')
         if (send) {
@@ -175,7 +251,9 @@ async function main() {
           }
         }`) + `
         const samples=[]
-        window.qa={state,open:game.device.open,current:()=>steps[state.step][0],
+        window.qa={state,player,world,walk,resetInput,keys,press,target,scene,camera,
+          turnTo(angle){yaw=angle;pitch=0},
+          open:${approach.toString()},current:()=>steps[state.step][0],
           flush(){
             if (transition) transport(2)
             for(let i=0;game.busy && eventName!=='leave' && i<80;i++){lineTime=10;advance()}
@@ -190,12 +268,22 @@ async function main() {
       const count = await p.evaluate(()=>window.bindCount)
       baseline ??= count
       assert.equal(count,baseline)
+      assert.deepEqual(await p.evaluate(()=>{
+        const s=window.qa.state
+        return [s.step,s.energy,s.done.length,s.bag.length,Object.keys(s.logs).length,s.key,s.ending]
+      }),['hello',100,0,1,1,false,''])
       await p.locator('#start').click()
       await p.evaluate(()=>window.qa.flush())
       await p.waitForFunction(()=>window.quick,null,{timeout:120000})
       console.log(n,count,await p.evaluate(()=>window.stats))
       if (!n) {
         await p.keyboard.press('i')
+        await p.locator('#hint').click()
+        const first = await p.locator('#entry').textContent()
+        await p.locator('#hint').click()
+        assert.notEqual(await p.locator('#entry').textContent(),first)
+        assert.equal(await p.evaluate(()=>window.qa.state.energy),100)
+        await p.locator('#duty').click()
         assert.equal(await p.locator('.occupied').getAttribute('data-room'),'Операторска')
         assert.equal(await p.locator('#recordsDoor').textContent(),'Затворено')
         assert.equal(await p.locator('#serviceDoor').textContent(),'Затворено')

@@ -26,6 +26,7 @@ export function optics(renderer, scene, camera) {
     world: { value: camera.matrixWorld },
     film: { value: 0 },
     focus: { value: 0 },
+    fast: { value: false },
   }
   const common = `
  varying vec2 uv0;
@@ -33,6 +34,7 @@ export function optics(renderer, scene, camera) {
  uniform sampler2D source,depth,shadowing,glow,aura;
  uniform mat4 world;
  uniform float film,focus;
+ uniform bool fast;
  float distanceAt(vec2 uv){return 1.0/(40.-39.975*texture2D(depth,uv).r);}
  vec3 positionAt(vec2 uv){return vec3((uv*2.-1.)*lens,-1.)*distanceAt(uv);}
  float noiseValue(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -176,7 +178,7 @@ export function optics(renderer, scene, camera) {
  vec3 c=texture2D(source,uv0).rgb;
  // Focus through the rain on nearby equipment. Keep the sill and window frame sharp.
  float outside=smoothstep(4.5,10.,-p.z)*smoothstep(3.55,5.,-(world*vec4(p,1.)).z);
- if(outside>.001){
+ if(!fast && outside>.001){
    vec3 soft=c*2.;
    float total=2.;
    for(int i=0;i<8;i++){
@@ -195,10 +197,10 @@ export function optics(renderer, scene, camera) {
    c=(c*2.+texture2D(source,uv0+d).rgb+texture2D(source,uv0-d).rgb+
        texture2D(source,uv0+vec2(d.x,-d.y)).rgb+texture2D(source,uv0+vec2(-d.x,d.y)).rgb)/6.;
  }
- c=polish(p,c);
+ if(!fast) c=polish(p,c);
  c*=mix(1.,occ/weight,.96*(1.-smoothstep(4.,10.,-p.z)));
  c+=texture2D(glow,uv0).rgb*.085+texture2D(aura,uv0).rgb*.16;
- c+=mist(p/-p.z,-p.z);
+ if(!fast) c+=mist(p/-p.z,-p.z);
  // Soft highlight shoulder and a cooler shadow response.
  float luminance=dot(c,vec3(.2126,.7152,.0722));
  c*=mix(vec3(.97,1.055,1.105),vec3(1.055,1.015,.97),smoothstep(.025,.55,luminance));
@@ -214,6 +216,9 @@ export function optics(renderer, scene, camera) {
   let focusEnabled = true
   function resize(quality) {
     focusEnabled = quality >= .75
+    // Keep the lamp glow and colour grade on the school preset. Save the
+    // reflection and fog ray marches for the two higher resolutions.
+    params.fast.value = !focusEnabled
     const samples = hdr && quality === 1 ? Math.min(renderer.capabilities.maxSamples, 4) : 0
     if (frame.samples !== samples) {
       frame.dispose()
@@ -222,7 +227,7 @@ export function optics(renderer, scene, camera) {
     const { width: w, height: h } = renderer.domElement
     frame.setSize(w, h)
     for (const [target, div] of [
-      [obscurance, 2],
+      [obscurance, focusEnabled ? 2 : 4],
       [light, 4],
       [haze, 8],
       [wide, 16],

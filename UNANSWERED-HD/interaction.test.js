@@ -3,6 +3,14 @@ import assert from 'node:assert/strict'
 import { newGame } from './src/game.js'
 import { identify, interact } from './src/interaction.js'
 
+test('three handsets share one puzzle but preserve the exact inspection target', () => {
+  const opened = []
+  const game = {state:newGame(),device:{open:(...args)=>opened.push(args)}}
+  for (const model of ['phone1','phone2','phone3'])
+    interact('phone',game,()=>{},model)
+  assert.deepEqual(opened,[['phone','phone1'],['phone','phone2'],['phone','phone3']])
+})
+
 test('the handset and its terminal remain separate even during a call', () => {
   const panel = { userData: { panel: 'terminal' } }
   const handset = { userData: { id: 'phone' }, parent: panel }

@@ -422,6 +422,12 @@ function walk(dt) {
 let last = performance.now(),
   nextCall = 24,
   scan = 0
+// HUD values often stay unchanged for minutes. Avoid replacing their DOM text each frame.
+function showText(id, text) {
+  const node = $(id)
+  if (node.textContent !== text) node.textContent = text
+}
+$('prompt').dataset.key = 'E / клик'
 function frame(now) {
   requestAnimationFrame(frame)
   const realTime = (now - last) / 1000
@@ -482,24 +488,24 @@ function frame(now) {
   if (!transition) $('snow').style.opacity = state.past ? 0.058 : 0.003
   const id = game.busy || $('device').open ? null : target()
   $('aim').classList.toggle('hot', !!id)
-  $('prompt').textContent = id
+  const prompt = id
     ? entrances[id]
       ? (world.gates.doors.find(d=>d.id===id).open ? 'Затвори • ' : 'Отвори • ') + entrances[id]
       : id === 'drawer' && state.bureau && !state.past
         ? 'Затвори чекмеджето'
         : names[id]
     : ''
-  $('prompt').dataset.key = 'E / клик'
-  $('charge').value = state.energy
-  $('units').textContent = state.energy + ' / 100'
+  showText('prompt',prompt)
+  if ($('charge').value !== state.energy) $('charge').value = state.energy
+  showText('units',state.energy + ' / 100')
   $('world').classList.toggle('actionable', !!id)
-  $('tasks').textContent = ['01','02','03'].map((n,i)=> (state.done.includes(i+1)?'✓ ':'○ ')+n).join('   ')
-  $('date').textContent = state.past ? tapeStamp(state)+'  ВИКТОР' : 'OP.04  /  '+shiftDate(state)+'  '+clock(state)
-  $('goal').textContent = game.goal()
-  $('stationName').textContent = roomName()
+  showText('tasks',['01','02','03'].map((n,i)=> (state.done.includes(i+1)?'✓ ':'○ ')+n).join('   '))
+  showText('date',state.past ? tapeStamp(state)+'  ВИКТОР' : 'OP.04  /  '+shiftDate(state)+'  '+clock(state))
+  showText('goal',game.goal())
+  showText('stationName',roomName())
   $('help').style.opacity = now - game.lastInput > 5500 ? '.16' : '1'
-  $('help').textContent = state.past ? 'T  Стоп   /   P  Пауза' : 'P  Пауза'
-  if (elapsed > notice) $('notice').textContent = ''
+  showText('help',state.past ? 'T  Стоп   /   P  Пауза' : 'P  Пауза')
+  if (elapsed > notice) showText('notice','')
   if (startButton.disabled) {
     captureRoom(renderer, scene)
     scene.matrixWorldAutoUpdate = false

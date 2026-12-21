@@ -2,6 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame, solve, site, play, eject, ending } from './src/game.js'
 import { valid } from './tools/answers.js'
+test('reject malformed evidence and keep the original charge and journal', () => {
+  const s={...newGame(),step:'buffer',energy:60}
+  const original=structuredClone(s)
+  for (const [code,time] of [['06-a117','23:55'],['06-117','23:54'],['06-117','23h55']]) {
+    assert.equal(typeof solve(s,site(s),{code,time}),'string')
+    assert.deepEqual(s,original)
+  }
+  assert.ok(Array.isArray(solve(s,site(s),valid.buffer)))
+  assert.equal(s.step,'audio')
+})
 for (const signed of [true, false])
   for (const send of [true, false]) {
     test('Цяла смяна • подпис ' + signed + ' • външна помощ ' + send, () => {

@@ -89,7 +89,7 @@ test('assembled station fits the centimetre specifications after batching', asyn
   canvas.animate = () => {}
   const camera = new T.PerspectiveCamera(73)
   camera.userData.baseFov = 73
-  const film = director(scene,camera,world,newGame())
+  const film = director(scene,camera,world,state)
   film.cue('intro',8,0)
   film.update(.2)
   const start = camera.position.clone()
@@ -100,4 +100,24 @@ test('assembled station fits the centimetre specifications after batching', asyn
   film.stop()
   assert.equal(camera.userData.focus,0)
   assert.equal(camera.fov,73)
+  film.cue('intro',12,3)
+  film.update(.35)
+  assert.ok(world.door.rotation.y>1)
+  film.stop()
+  assert.equal(world.door.rotation.y,0)
+  assert.equal(world.landing.visible,false)
+  state.step = 'spare'
+  world.animate(.5,1,false,false,false)
+  assert.ok(world.meter.rotation.z>.85)
+  state.step = 'silence'
+  world.animate(.5,2,false,false,false)
+  assert.ok(world.meter.rotation.z<0)
+  for (const [event,id] of [['test','Проба'],['friend',159],['manual',203],['mute',240]]) {
+    film.cue(event,id,0)
+    film.update(1)
+    assert.ok(camera.position.toArray().every(Number.isFinite))
+    assert.ok(camera.userData.focus>0)
+    film.stop()
+    assert.equal(camera.fov,73)
+  }
 })

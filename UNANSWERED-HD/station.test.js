@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { clock, shiftDate, steps } from './src/game.js'
 import { newGame, solve, site, litSite, play, eject, cueTime, tapeStamp, discover, reopen, setSelector, turns, instructions } from './src/game.js'
 
 test('06 records and S-4 service files are in different cabinets', () => {
@@ -50,6 +51,39 @@ test('Tape 03 distinguishes the call, incident, stopped counter and morning repo
   cueTime(s)
   s.step = 'report'
   assert.match(tapeStamp(s), /▶ VHS 03  11.11.88/)
+})
+
+test('HUD, date and terminal agree while solve has already advanced the tape', () => {
+  const s = {...newGame(),past:3,step:'report',hour:7,minute:10}
+  for (const [event,id,date,time] of [
+    ['friend',159,'14.11.88','04:16'],
+    ['friend',steps.friend[4].at(-1),'10.11.88','23:41'],
+    ['emergency',168,'10.11.88','23:47'],
+    ['internal',175,'10.11.88','23:49'],
+    ['internal',180,'10.11.88','23:50'],
+    ['manual',214,'10.11.88','23:52'],
+    ['other',220,'10.11.88','23:54'],
+    ['mute',240,'10.11.88','23:55'],
+    ['mute',steps.mute[4][1],'10.11.88','23:58'],
+    ['mute',244,'11.11.88','07:10'],
+  ]) {
+    cueTime(s,event,id)
+    assert.equal(clock(s),time)
+    assert.equal(shiftDate(s),date)
+    assert.equal(tapeStamp(s),(time==='23:55'?'■':'▶')+' VHS 03  '+date+'  '+time)
+  }
+})
+
+test('Stopping any tape restores temporary panel and evidence state', () => {
+  for (const tape of [1,2,3]) {
+    const s = {...newGame(),step:'decision',energy:40,done:[1,2,3],cabinet:true,shelfTime:.3}
+    const original = structuredClone(s)
+    assert.ok(play(s,tape))
+    Object.assign(s,{channel:6,phase:7,checked:true,shelfTime:.85})
+    s.logs.extra='Временен запис'
+    eject(s)
+    for (const key of Object.keys(original)) assert.deepEqual(s[key],original[key],key)
+  }
 })
 
 test('Replay cannot replace the original evidence or spend the reserve', () => {
