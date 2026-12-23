@@ -2,7 +2,9 @@ import { inspector } from './inspect.js'
 import { debugStation } from './debug.js'
 import { monitor, deskCamera } from './monitor.js'
 import { director, thresholdTime } from './cinema.js'
-import { entrances, identify, interact } from './interaction.js'
+import { entrances, identify, pieces } from './interaction.js'
+import { bindStage, traceStage } from './stage.js'
+import { bindShelf } from './shelf.js'
 import { resolveBody, resolveLocker } from './motion.js'
 import { equipment } from './equipment.js'
 import { optics } from './optics.js'
@@ -89,6 +91,7 @@ let queue = [],
 function resetInput() {
   edge.setScalar(0)
   velocity.setScalar(0)
+  state.plate = false
 }
 const game = {
   state,
@@ -103,6 +106,7 @@ const game = {
   look,
   press,
   sequence,
+  aimedModel: () => aimedModel,
   goal: (hint) => steps[state.step][hint ? 2 : 1],
   say,
   edge: (x, y) => edge.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2),
@@ -125,6 +129,10 @@ const game = {
   },
 }
 game.device = equipment(game)
+// Рафтът е по-навътре в дървото, затова решава преди общия обработчик на стаята.
+bindShelf(document.querySelector('[data-part="maintenance"]'), game, machine)
+game.stage = bindStage(game, { aim: target, gate: toggleGate, machine })
+if (debug) traceStage($('stage'))
 // Soft bounce in a close inspection keeps dark enamel legible without lighting the entire wall.
 const bounce = new T.PointLight(0xffe6c6, 0, 2.55, 1.6)
 scene.add(bounce)
@@ -351,17 +359,12 @@ function target() {
 function press() {
   if (transition || eventName === 'leave') return
   if (game.busy) return advance()
-  const id = target()
-  if (!id) return
-  if (entrances[id]) {
-    if (world.gates.toggle(id, player)) machine('door')
-    else {
-      tone(135)
-      say('Отстъпи от прага.')
-    }
-    return
-  }
-  interact(id, game, machine, aimedModel)
+  game.stage.use()
+}
+function toggleGate(id) {
+  if (world.gates.toggle(id, player)) return machine('door')
+  tone(135)
+  say('Отстъпи от прага.')
 }
 function look(dx, dy) {
   yaw -= dx * game.speed
@@ -417,6 +420,11 @@ function walk(dt) {
   camera.position.x += lateral * Math.cos(yaw)
   camera.position.z -= lateral * Math.sin(yaw)
   camera.rotation.set(pitch, yaw, 0, 'YXZ')
+  // Ръката не стига по-далеч от погледа.
+  if (state.plate && Math.hypot(player.x + 6.64, player.z - 2.75) > 2) {
+    state.plate = false
+    say('Пластината отскача.')
+  }
 }
 
 let last = performance.now(),
@@ -427,7 +435,6 @@ function showText(id, text) {
   const node = $(id)
   if (node.textContent !== text) node.textContent = text
 }
-$('prompt').dataset.key = 'E / клик'
 function frame(now) {
   requestAnimationFrame(frame)
   const realTime = (now - last) / 1000
@@ -493,8 +500,9 @@ function frame(now) {
       ? (world.gates.doors.find(d=>d.id===id).open ? 'Затвори • ' : 'Отвори • ') + entrances[id]
       : id === 'drawer' && state.bureau && !state.past
         ? 'Затвори чекмеджето'
-        : names[id]
+        : pieces[id] || names[id]
     : ''
+  $('prompt').dataset.key = id === 'plate' ? 'Задръж E' : 'E / клик'
   showText('prompt',prompt)
   if ($('charge').value !== state.energy) $('charge').value = state.energy
   showText('units',state.energy + ' / 100')

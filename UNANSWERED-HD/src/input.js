@@ -295,20 +295,29 @@ export function bind(game) {
       return
     }
     if (event.code === 'KeyE') {
-      game.press()
+      if (game.busy) game.press()
+      else game.stage.keydown(event)
       return
     }
     if (game.busy) return
     keys.add(event.code)
   })
-  window.addEventListener('keyup', (event) => keys.delete(event.code))
+  window.addEventListener('keyup', (event) => {
+    keys.delete(event.code)
+    if (event.code === 'KeyE') game.stage.keyup(event)
+  })
   canvas.addEventListener('mousemove', (event) => {
     if (!active() || game.busy) return
     if (document.pointerLockElement === canvas) game.look(event.movementX, event.movementY)
     else if (fallback) game.edge(event.clientX, event.clientY)
   })
   canvas.addEventListener('pointerdown', (event) => {
-    if (active() && event.button === 0) game.press()
+    if (!active() || event.button !== 0) return
+    if (game.busy) game.press()
+    else game.stage.down()
+  })
+  canvas.addEventListener('click', (event) => {
+    if (active() && !game.busy) game.stage.click(event)
   })
   canvas.addEventListener('contextmenu', (event) => event.preventDefault())
   $('fov').addEventListener('change', game.resize)

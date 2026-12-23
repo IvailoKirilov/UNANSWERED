@@ -12,6 +12,20 @@
 <circle cx="32" cy="21" r="4" fill="currentColor"/><path d="M22 60 32 25 42 60 M25 48H39 M28 39H36 M16 59H48 M21 32Q11 21 21 10 M43 32Q53 21 43 10 M15 38Q-1 21 15 4 M49 38Q65 21 49 4"/>
 </symbol></defs></svg>
 <canvas id="world"></canvas><div id="glass"></div><div id="snow"></div>
+<!-- Невидимо копие на стаята. Всеки 3D обект има елемент, вложен както в сцената. Виж src/stage.js. -->
+<div id="stage" hidden>
+<div data-room="operator">
+<div data-part="phone"></div><div data-part="terminal"></div><div data-part="paper"></div><div data-part="radio"></div><div data-part="printer"></div>
+<div data-part="drawer"></div><div data-part="bed"></div><div data-part="coat"></div><div data-part="locker"></div><div data-part="camera"></div><div data-part="door"></div>
+</div>
+<div data-room="archive">
+<div data-part="recordsDoor"></div><div data-part="records"></div><div data-part="tv"></div><div data-part="clock"></div>
+<div data-part="maintenance"><div data-part="folder"></div><div data-part="plate"></div><div data-part="shelf"></div></div>
+</div>
+<div data-room="service">
+<div data-part="serviceDoor"></div><div data-part="parts"></div><div data-part="module"></div><div data-part="map"></div>
+</div>
+</div>
 <section id="hud" hidden>
 <div id="soundCue" aria-live="polite"></div>
 <header><span id="date"></span><span id="reserve">Резерв <meter id="charge" min="0" max="100" low="40" high="60" optimum="100" value="100"></meter> <span id="units"></span></span><span id="bag"><kbd>I</kbd> Дневник</span></header>

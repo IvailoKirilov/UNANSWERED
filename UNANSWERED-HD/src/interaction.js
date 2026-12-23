@@ -1,6 +1,12 @@
 import { names } from './game.js'
 
 export const entrances = { recordsDoor: 'Архив', serviceDoor: 'Сервизно' }
+// Части от по-голям предмет със собствено поведение. Виж shelf.js.
+export const pieces = {
+  folder: 'Папка',
+  plate: 'Табелка „Сервиз“',
+  shelf: 'Долен рафт',
+}
 const alt = {
   editor: 'camera',
   archive: 'camera',
@@ -15,12 +21,13 @@ export function identify(object) {
   // closest actionable ancestor, ignoring internal mesh names.
   for (let p = object; p; p = p.parent) {
     const id = p.userData.panel || p.userData.id
-    if (entrances[id] || names[id]) return id
+    if (pieces[id] || entrances[id] || names[id]) return id
     if (alt[id]) return alt[id]
   }
 }
 
 export function interact(id, game, machine, modelId) {
+  if (pieces[id]) id = 'maintenance'
   const { state, say, device } = game
   if (id === 'drawer') {
     if (state.past) {

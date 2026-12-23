@@ -89,6 +89,7 @@ export function wings({
     label(cart,x,.69,.428,.37,.075,'VHS  /  0'+(i+1),'#dfc99d','#31241b')
   }
   for (let i=0;i<4;i++) box(tv,-.31+.123*i,.041,.409,.092,.03,.024,i===0?0x973b23:iron)
+  let plate, folder
   let lowerShelf, shelfBounds, closedEdge
   let glassDoor
   for (const z of [-3.04, 3.04]) {
@@ -104,8 +105,16 @@ export function wings({
       lowerShelf = rack
       shelfBounds = bounds
       closedEdge = bounds[2]
-      soften(box(g,0,.49,.35,.32,.11,.025,iron),.007)
-      label(g,0,.49,.364,.26,.074,'СЕРВИЗ','#572a21')
+      rack.userData.id = 'shelf'
+      plate = group(g,0,.49,.35)
+      plate.userData.id = 'plate'
+      soften(box(plate,0,0,0,.32,.11,.025,iron),.007)
+      label(plate,0,0,.014,.26,.074,'СЕРВИЗ','#572a21')
+      // Папката скрива табелката, докато не я преместиш.
+      folder = group(g,0,.44,.38)
+      folder.userData.id = 'folder'
+      box(folder,0,0,0,.44,.31,.022,0xc9a55c)
+      label(folder,0,.05,.012,.3,.08,'06 / 1988','#e1c897','#231d14')
     } else {
       const glass = new T.MeshStandardMaterial({transparent:true,opacity:.13,roughness:.22,color:0x9fe5da})
       // Две стъкла на отделни релси. Подвижното остава в габарита на шкафа.
@@ -408,7 +417,13 @@ export function wings({
     relay.visible = Math.sin(t*35) > -.85
     slider.position.x = .22 + .042*s.phase
     s.shelfTime = Math.max(0, (s.shelfTime || 0) - dt)
-    lowerShelf.position.z = T.MathUtils.damp(lowerShelf.position.z, s.shelfTime > 0 ? 0.25 : 0, 10, dt)
+    s.shelfJam = Math.max(0, (s.shelfJam || 0) - dt)
+    const out = s.shelfTime > 0 ? 0.25 : s.shelfJam > 0 ? 0.08 : 0
+    lowerShelf.position.z = T.MathUtils.damp(lowerShelf.position.z, out, 10, dt)
+    plate.position.z = T.MathUtils.damp(plate.position.z, s.plate ? .335 : .35, 24, dt)
+    folder.visible = !s.past
+    folder.position.x = T.MathUtils.damp(folder.position.x, s.folder ? .62 : 0, 7, dt)
+    folder.rotation.z = .07 - folder.position.x * .3
     // Шкафът гледа към -Z. Преместваме само предния ръб на препятствието.
     shelfBounds[2] = closedEdge - lowerShelf.position.z * lowerShelf.parent.scale.z
     const outage = s.energy <= 40

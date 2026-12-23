@@ -90,7 +90,6 @@ function drawing(joined) {
       </g><text x="260" y="121">II   /   СЕРВИЗ</text>` : '<text x="292" y="76">II   /   ?</text>'}
   </svg>`
 }
-const fold = btn('plate', 'СЕРВИЗ • задръж E') + btn('pull', 'Издърпай долния рафт')
 // Розетките и падащите списъци споделят едни и същи стойности.
 const sockets = (side, marks) =>
   '<div>' + marks.map((mark, i) => btn(side + i, mark, 'class="jack"')).join('') + '</div>'
@@ -219,9 +218,9 @@ function content(s, id) {
         btn('sign', 'Приключи')
       )
     case 'plate':
-      return 'Задръж пластината и издърпай рафта.' + fold
+      return 'Папката отива на долния рафт. Под надписа „Сервиз“ нещо се движи.'
     case 'drawing':
-      return btn('expand', 'Повдигни описа') + '<div hidden id="partner">' + fold + '</div>'
+      return 'Пред табелката „Сервиз“ е подпряна папка.'
     case 'august':
     case 'reconnect':
     case 'other':
@@ -370,7 +369,6 @@ export function equipment(game) {
     f = $('commands'),
     out = $('response')
   let place,
-    held = false,
     wait,
     tx,
     progress = {},
@@ -384,8 +382,6 @@ export function equipment(game) {
     if (place === 'printer') s.drawer = false
     clearTimeout(wait)
     clearTimeout(tx)
-    held = false
-    panel.classList.remove('pressed')
   }
   function close() {
     resetPanel()
@@ -684,6 +680,11 @@ export function equipment(game) {
     }
     switch (k) {
       case 'play':
+        if (!s.done.includes(s.inserted) && s.step !== 'play' + s.inserted) {
+          staticFX()
+          out.textContent = 'Само шум. Сякаш нещо трябва да се види преди това.'
+          return
+        }
         if (s.done.includes(s.inserted)) {
           play(s, s.inserted)
           close()
@@ -713,15 +714,6 @@ export function equipment(game) {
       case 'fit':
         progress.fitted = true
         b.textContent = 'Блок Б • поставен'
-        break
-      case 'pull':
-        if (held) {
-          s.shelfTime = 0.85
-          machine('drawer')
-        }
-        return commit({ press: held })
-      case 'plate':
-        out.textContent = 'Задръж клавиша E и щракни върху рафта.'
         break
       case 'left':
       case 'right':
@@ -830,17 +822,7 @@ export function equipment(game) {
       e.target.matches?.('input:not([type=range]):not([type=radio]):not([type=checkbox])')
     )
       return
-    if (e.code === 'KeyE' && !e.repeat) {
-      held = true
-      panel.classList.add('pressed')
-    }
     if (e.code === 'KeyQ') close()
-  })
-  window.addEventListener('keyup', (e) => {
-    if (e.code === 'KeyE') {
-      held = false
-      panel.classList.remove('pressed')
-    }
   })
   panel.addEventListener('cancel', (e) => {
     e.preventDefault()

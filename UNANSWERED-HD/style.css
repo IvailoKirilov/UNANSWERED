@@ -83,6 +83,23 @@ select {
   font: inherit;
   color: inherit;
 }
+#trace {
+  position: fixed;
+  inset: 90px 12px auto auto;
+  width: max-content;
+  margin: 0;
+  text-align: left;
+  z-index: 9;
+  padding: 10px 14px;
+  background: #04100ed9;
+  color: #9fe8cb;
+  font: 13px/1.5 var(--mono);
+  white-space: pre;
+  pointer-events: none;
+}
+#trace:empty {
+  display: none;
+}
 button {
   border: 0;
   background: none;
@@ -1288,8 +1305,7 @@ h2 {
 }
 #commands button:hover,
 #commands button:focus,
-#commands .ok,
-.pressed #commands [data-do='plate'] {
+#commands .ok {
   background: #ffbf7f;
   color: #142223;
 }
@@ -1561,13 +1577,6 @@ body.past #date {
   to {
     box-shadow: inset 460px 0 #326e4b;
   }
-}
-#commands [data-do='pull'] {
-  transition: transform 0.2s;
-}
-.pressed #commands [data-do='pull'] {
-  transform: translateY(6px);
-  color: #ffc380;
 }
 #menu.complete {
   background: #020606f5;

@@ -113,7 +113,7 @@ function drive([valid, signed, send, first]) {
       rotate.dispatchEvent(new Event('input'))
       inspect.click()
     }
-    if (id === 'partner' || id === 'drawing') click('expand')
+    if (id === 'partner') click('expand')
     for (const [name, value] of Object.entries(valid[id] || {})) {
       const field = f.elements.namedItem(name)
       if (!field) continue
@@ -133,9 +133,19 @@ function drive([valid, signed, send, first]) {
       case 'jam': click('right'); click('right'); submit(); break
       case 'plate':
       case 'drawing':
-        window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}))
-        click('pull')
-        window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyE'}))
+        // Рафтът се играе върху 3D обекта, не в панела.
+        document.getElementById('back').click()
+        const piece = k => document.querySelector('[data-part="' + k + '"]')
+        const key = type => piece('plate').dispatchEvent(new KeyboardEvent(type,{code:'KeyE',bubbles:true,cancelable:true}))
+        piece('shelf').click()
+        check(s.step === id,'no plate')
+        if (id === 'drawing') piece('folder').click()
+        key('keydown')
+        key('keyup')
+        piece('shelf').click()
+        check(s.step === id,'released plate')
+        key('keydown')
+        piece('shelf').click()
         break
       case 'roll':
         click('drawer')

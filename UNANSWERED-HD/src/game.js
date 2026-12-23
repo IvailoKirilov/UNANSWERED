@@ -187,7 +187,7 @@ export const steps = {
     'maintenance',
     'Прибери папката',
     'Под надписа има подвижна пластина.',
-    'В архива при S-4 задръж E и щракни върху долния рафт.',
+    'В архива при S-4 задръж E върху табелката „Сервиз“. Без да пускаш, щракни върху долния рафт.',
     [
       'Взет за проба. Върни при ролките след проверката.',
       '[Под картона има половин чертеж. Край на записа.]',
@@ -197,7 +197,7 @@ export const steps = {
     'maintenance',
     'Намери другата половина',
     'Повтори движението на Виктор.',
-    'Повдигни описа. Задръж E и издърпай рафта.',
+    'Премести папката. Задръж E върху табелката и щракни върху долния рафт.',
     [
       'Картонче • При ролките в долното чекмедже на принтера.',
       'За третата лампа пусни августовската проба. Е.',
@@ -492,6 +492,8 @@ export function newGame() {
     drawer: false,
     bureau: false,
     cabinet: false,
+    folder: false,
+    plate: false,
     readingFiles: false,
     key: false,
     copies: false,
@@ -541,6 +543,7 @@ export const times = {
   memory: '23:55',
   report: '07:10',
   drawing: '21:44',
+  play2: '21:44',
   reconnect: '22:19',
   timeline: '23:31',
   cover: '23:47',
@@ -572,6 +575,7 @@ export function play(s, n) {
   s.checked = s.aligned = false
   s.cabinet = false
   s.shelfTime = 0
+  s.plate = false
   s.past = n
   s.inserted = 0
   enter(s, starts[n])
@@ -589,7 +593,8 @@ export function eject(s, completed = false) {
   if (firstViewing) {
     s.inserted = n
     s.done.push(n)
-    enter(s, ['', 'drawing', 'reconnect', 'timeline'][n])
+    // Тайникът може вече да е намерен. Тогава няма какво да се повтаря.
+    enter(s, ['', s.drawing ? 'play2' : 'drawing', 'reconnect', 'timeline'][n])
     s.stage = n * 2
   }
 }
@@ -701,12 +706,8 @@ export function solve(s, place, d = {}) {
       break
     case 'plate':
     case 'drawing':
-      if (!d.press) return 'Пластината отскача. Задръж E, докато дърпаш.'
-      if (id === 'drawing') {
-        s.drawing = true
-        have(s, 'S-4 • половина II')
-        have(s, 'VHS 02')
-      }
+      if (!d.press) return 'Рафтът опира в нещо.'
+      if (id === 'drawing') discover(s, 'drawing')
       break
     case 'august':
     case 'reconnect':
@@ -908,6 +909,12 @@ export function cueTime(s,event,id) {
 // the route or charge the battery.
 export function discover(s,item) {
   if (s.past) return
+  if (item === 'drawing') {
+    s.drawing = true
+    have(s, 'S-4 • половина II')
+    have(s, 'VHS 02')
+    remember(s, steps.drawing[1], steps.drawing[4].join('\n'))
+  }
   if (item === 'key' && s.unlatched) {
     s.key = true
     have(s,'Сервизен ключ')
